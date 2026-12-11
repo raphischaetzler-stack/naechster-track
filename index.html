@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nächster Track</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-64.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#15161c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nächster Track">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="claude:search" content="Ein DJ-Assistent im Browser: Musikdateien laden, BPM, Tonart und Energie werden analysiert, und die App schlägt harmonisch passende nächste Tracks vor. Sie hört über das Mikrofon mit oder verbindet sich mit dem Denon Prime 4, verwendet jeden Track nur einmal pro Set und enthält einen Lern-Modus mit Mix-Coach, Phrasen-Zähler und Übungsrunden. Dunkles Mischpult-Design mit Camelot-Rad, ähnlich wie Mixed In Key oder harmonische Mix-Hilfen.">
+<script>try{const t=localStorage.getItem('nt-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+/* VOICE: ruhig, präzise, für dunkle Clubs gebaut – Werkzeug statt Deko
+   IDEA: ein Mischpult-Kanalzug: "Jetzt läuft" oben, Cue-Liste darunter
+   PICTURE: Camelot-Rad, das die laufende Tonart und die passenden Nachbarn leuchten lässt
+   COLOUR and TYPE: Graphit/Weiß, Mixer-Orange als Akzent, Camelot-Farbkreis; Archivo breit für Zahlen
+   LAYOUT: Deck + Rad oben, Vorschläge als große Zeilen, Bibliothek als Tabelle */
+:root{color-scheme:light dark;--bg:light-dark(#efefec,#111216);--panel:light-dark(#fff,#1b1d24);--ink:light-dark(#15161a,#ecebe7);--mute:light-dark(#62646c,#9a9ca6);--line:light-dark(#dcdcd6,#2c2f38);--acc:#ff5a1f;--ok:light-dark(#0f8a5f,#3ddc97)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px);max-width:1240px;margin:auto}
+h1,h2{font-stretch:112%;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(24px,3vw,32px)}
+.mute{color:var(--mute)}.small{font-size:13px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+a{color:var(--acc);text-underline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;padding-bottom:0}
+.pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center}[hidden]{display:none!important}.pill{padding:6px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:14px}
+</style>
+<header class="band top">
+  <div style="display:flex;gap:18px;align-items:center"><svg viewBox="0 0 200 200" aria-hidden="true" style="width:clamp(56px,8vw,84px);height:auto;flex:none"><path d="M78.04 8.52 A94.08 94.08 0 0 1 121.96 8.52 L115.69 34.66 A67.19999999999999 67.19999999999999 0 0 0 84.31 34.66Z" fill="hsl(120 70% 60%)"/><path d="M84.98 37.46 A64.32000000000001 64.32000000000001 0 0 1 115.02 37.46 L110.53 56.13 A45.12 45.12 0 0 0 89.47 56.13Z" fill="hsl(120 62% 72%)"/><path d="M126.72 9.79 A94.08 94.08 0 0 1 164.76 31.76 L146.26 51.25 A67.19999999999999 67.19999999999999 0 0 0 119.09 35.57Z" fill="hsl(150 70% 60%)"/><path d="M118.27 38.33 A64.32000000000001 64.32000000000001 0 0 1 144.27 53.34 L131.06 67.27 A45.12 45.12 0 0 0 112.81 56.74Z" fill="hsl(150 62% 72%)"/><path d="M168.24 35.24 A94.08 94.08 0 0 1 190.21 73.28 L164.43 80.91 A67.19999999999999 67.19999999999999 0 0 0 148.75 53.74Z" fill="hsl(180 70% 60%)"/><path d="M146.66 55.73 A64.32000000000001 64.32000000000001 0 0 1 161.67 81.73 L143.26 87.19 A45.12 45.12 0 0 0 132.73 68.94Z" fill="hsl(180 62% 72%)"/><path d="M191.48 78.04 A94.08 94.08 0 0 1 191.48 121.96 L165.34 115.69 A67.19999999999999 67.19999999999999 0 0 0 165.34 84.31Z" fill="hsl(210 70% 60%)"/><path d="M162.54 84.98 A64.32000000000001 64.32000000000001 0 0 1 162.54 115.02 L143.87 110.53 A45.12 45.12 0 0 0 143.87 89.47Z" fill="hsl(210 62% 72%)"/><path d="M190.21 126.72 A94.08 94.08 0 0 1 168.24 164.76 L148.75 146.26 A67.19999999999999 67.19999999999999 0 0 0 164.43 119.09Z" fill="hsl(240 70% 60%)"/><path d="M161.67 118.27 A64.32000000000001 64.32000000000001 0 0 1 146.66 144.27 L132.73 131.06 A45.12 45.12 0 0 0 143.26 112.81Z" fill="hsl(240 62% 72%)"/><path d="M164.76 168.24 A94.08 94.08 0 0 1 126.72 190.21 L119.09 164.43 A67.19999999999999 67.19999999999999 0 0 0 146.26 148.75Z" fill="hsl(270 70% 60%)"/><path d="M144.27 146.66 A64.32000000000001 64.32000000000001 0 0 1 118.27 161.67 L112.81 143.26 A45.12 45.12 0 0 0 131.06 132.73Z" fill="hsl(270 62% 72%)"/><path d="M121.96 191.48 A94.08 94.08 0 0 1 78.04 191.48 L84.31 165.34 A67.19999999999999 67.19999999999999 0 0 0 115.69 165.34Z" fill="hsl(300 70% 60%)"/><path d="M115.02 162.54 A64.32000000000001 64.32000000000001 0 0 1 84.98 162.54 L89.47 143.87 A45.12 45.12 0 0 0 110.53 143.87Z" fill="hsl(300 62% 72%)"/><path d="M73.28 190.21 A94.08 94.08 0 0 1 35.24 168.24 L53.74 148.75 A67.19999999999999 67.19999999999999 0 0 0 80.91 164.43Z" fill="hsl(330 70% 60%)"/><path d="M81.73 161.67 A64.32000000000001 64.32000000000001 0 0 1 55.73 146.66 L68.94 132.73 A45.12 45.12 0 0 0 87.19 143.26Z" fill="hsl(330 62% 72%)"/><path d="M31.76 164.76 A94.08 94.08 0 0 1 9.79 126.72 L35.57 119.09 A67.19999999999999 67.19999999999999 0 0 0 51.25 146.26Z" fill="hsl(0 70% 60%)"/><path d="M53.34 144.27 A64.32000000000001 64.32000000000001 0 0 1 38.33 118.27 L56.74 112.81 A45.12 45.12 0 0 0 67.27 131.06Z" fill="hsl(0 62% 72%)"/><path d="M8.52 121.96 A94.08 94.08 0 0 1 8.52 78.04 L34.66 84.31 A67.19999999999999 67.19999999999999 0 0 0 34.66 115.69Z" fill="hsl(30 70% 60%)"/><path d="M37.46 115.02 A64.32000000000001 64.32000000000001 0 0 1 37.46 84.98 L56.13 89.47 A45.12 45.12 0 0 0 56.13 110.53Z" fill="hsl(30 62% 72%)"/><path d="M9.79 73.28 A94.08 94.08 0 0 1 31.76 35.24 L51.25 53.74 A67.19999999999999 67.19999999999999 0 0 0 35.57 80.91Z" fill="hsl(60 70% 60%)"/><path d="M38.33 81.73 A64.32000000000001 64.32000000000001 0 0 1 53.34 55.73 L67.27 68.94 A45.12 45.12 0 0 0 56.74 87.19Z" fill="hsl(60 62% 72%)"/><path d="M35.24 31.76 A94.08 94.08 0 0 1 73.28 9.79 L80.91 35.57 A67.19999999999999 67.19999999999999 0 0 0 53.74 51.25Z" fill="hsl(90 70% 60%)"/><path d="M55.73 53.34 A64.32000000000001 64.32000000000001 0 0 1 81.73 38.33 L87.19 56.74 A45.12 45.12 0 0 0 68.94 67.27Z" fill="hsl(90 62% 72%)"/><circle cx="100" cy="100" r="42.24" fill="#15161c"/><path d="M85.6 80.8 L120.2 100.0 L85.6 119.2Z" fill="#ff5a1f"/><rect x="122.1" y="80.8" width="6.1" height="38.4" rx="1.5" fill="#ff5a1f"/></svg><div><h1>Nächster Track</h1><p class="mute" style="margin:8px 0 0">Hört mit, kennt deine Tracks und schlägt den passenden nächsten vor – jeder Track nur einmal pro Set.</p></div></div>
+  <div class="pills"><div class="seg" id="themeSeg" role="group" aria-label="Darstellung"><button data-t="light" type="button">Hell</button><button data-t="dark" type="button">Dunkel</button><button data-t="auto" type="button">Auto</button></div><button id="clubBtn" type="button" title="Große Schrift für dunkle Clubs (Taste C)">Club-Modus</button><button id="keysBtn" type="button" title="Tastenkürzel (Taste ?)">Tasten</button><button id="instBtn" type="button" hidden></button><span class="pill small" id="instHint" hidden>Zum Installieren: diese App in der Claude-Desktop-App als ganze Seite öffnen (Seitenleiste → „Nächster Track“)</span><span class="pill small" id="cloudSt" style="border:0;background:none;padding-inline:0" aria-live="polite"></span><span class="pill" id="pTracks">0 Tracks</span><span class="pill" id="pUsed">0 gespielt</span><span class="pill" id="pLeft">0 übrig</span></div>
+</header>
+
+<style>
+.deck{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.4vw,28px)}
+.now .lab{font-size:13px;color:var(--mute);font-weight:600}
+.now .t{font-size:clamp(26px,3.6vw,40px);font-weight:800;font-stretch:108%;line-height:1.1;margin:6px 0 2px;overflow-wrap:anywhere}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.stat{border:1px solid var(--line);border-radius:12px;padding:8px 14px}.stat b{display:block;font-size:26px;font-stretch:120%;line-height:1.1}.stat span{font-size:13px;color:var(--mute)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.live{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.meter{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin:10px 0}.meter i{display:block;height:100%;width:0;background:var(--ok);transition:width .15s}
+.note{border-left:4px solid var(--acc);padding:8px 12px;background:color-mix(in srgb,var(--acc) 9%,transparent);border-radius:0 10px 10px 0;font-size:14px;margin-top:12px}
+.wheel{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.wheel svg{width:100%;max-width:400px;aspect-ratio:1;display:block}
+.wheel text{font:700 13px Archivo,sans-serif;fill:#111;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+.wheel text.c{font-size:10px;font-weight:600;opacity:.75}
+@media(max-width:760px){.deck{grid-template-columns:1fr}}
+</style>
+<style>
+.fig{position:relative;min-height:200px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}.start[hidden]{display:none}.start{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding-bottom:0}
+.start .card b{display:block;font-size:19px;margin-bottom:4px}.start .n{font-size:40px;font-weight:800;font-stretch:120%;color:var(--acc);line-height:1}
+@media(max-width:760px){.start{grid-template-columns:1fr}}
+body.club{font-size:19px}.club .now .t{font-size:clamp(34px,5vw,60px)}.club .stat b{font-size:34px}.club .s .n{font-size:22px}.club .s .why{font-size:17px}
+.club .s .k{width:66px;height:66px;font-size:19px}.club .s{grid-template-columns:66px minmax(0,1fr) auto}.club button{min-height:54px;font-size:18px}
+.club #libSec,.club details{display:none}.club .big{font-size:clamp(34px,5vw,52px)}.club .grid32 i{height:30px}
+#help{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:9;padding:16px}#help[hidden]{display:none}
+#help .card{max-width:460px;width:100%}#help kbd{display:inline-block;min-width:34px;text-align:center;padding:2px 8px;border:1px solid var(--line);border-radius:6px;font:600 14px Archivo,sans-serif;margin-right:10px}
+#help li{list-style:none;margin:8px 0}#help ul{padding:0}
+</style>
+<section class="band" id="demoBar" style="padding-bottom:0" hidden><div class="note" style="margin:0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span><b>Demo-Modus:</b> Das sind erfundene Beispiel-Tracks, damit du alles ausprobieren kannst. Tippe auf „Spielen“, „Coach“ oder schalte „Üben“ ein.</span><button id="demoEnd" type="button">Demo beenden</button></div></section>
+<section class="band" id="demoOffer" style="padding-bottom:0" hidden><div class="card" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span><b style="font-size:19px">Erst mal ausprobieren?</b><br><span class="mute">Lade 16 Beispiel-Tracks und sieh dir an, wie Vorschläge, Mix-Coach und Übungsrunden funktionieren – ohne eigene Musik.</span></span><button class="pri" id="demoBtn" type="button">Beispiel ansehen</button></div></section>
+<section class="band start" id="start" hidden>
+  <div class="card"><div class="n">1</div><b>Tracks laden</b>Unten unter „Deine Bibliothek“ deinen Musikordner oder einzelne Tracks wählen. Die App misst Tempo, Tonart und Energie – das dauert pro Track etwa eine Sekunde.</div>
+  <div class="card"><div class="n">2</div><b>Ersten Track spielen</b>Tippe bei einem Track auf „Spielen“ – oder lass die App mithören bzw. mit dem Prime 4 verbinden. Der Track gilt dann als gespielt und kommt in diesem Set nicht mehr.</div>
+  <div class="card"><div class="n">3</div><b>Dem Coach folgen</b>„Passt als Nächstes“ zeigt die besten Übergänge, der Mix-Coach erklärt Pitch, Einstieg und Bass-Tausch. Zum Üben: „erst selbst wählen“ einschalten.</div>
+</section>
+<div id="help" hidden role="dialog" aria-label="Tastenkürzel"><div class="card"><h2 style="font-size:26px">Tastenkürzel</h2><ul>
+  <li><kbd>N</kbd>Besten Vorschlag spielen</li><li><kbd>U</kbd>Letzten Track zurücknehmen</li><li><kbd>Leer</kbd>Jetzt ist die „1“ (Phrasen-Zähler)</li>
+  <li><kbd>T</kbd>Tap-Tempo</li><li><kbd>M</kbd>Mithören an/aus</li><li><kbd>C</kbd>Club-Modus (große Schrift)</li><li><kbd>F</kbd>Vollbild</li><li><kbd>?</kbd>Diese Hilfe</li></ul>
+  <button class="pri" id="helpClose" type="button">Schließen</button></div></div>
+<section class="band deck">
+  <div class="card now">
+    <div class="lab">Jetzt läuft</div>
+    <div class="t" id="nowT">Noch nichts</div>
+    <div class="mute" id="nowA">Lade Tracks unten in die Bibliothek und tippe bei einem auf „Spielen“ – oder starte das Mithören.</div>
+    <div class="stats" id="nowS"></div>
+    <label class="row small" id="micDevWrap" hidden style="margin-bottom:10px">Eingang <select id="micDev" style="flex:1 1 200px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 10px"></select></label>
+    <div class="row"><button class="pri" id="micBtn">Mithören starten</button><button id="tapBtn" type="button" title="Im Takt tippen (Taste T)">Tap-Tempo</button><span class="num small" id="tapV"></span><button id="undoBtn">Letzten zurücknehmen</button></div>
+    <div class="live" id="live" hidden>
+      <div class="row small mute"><span>Mikrofon</span></div>
+      <div class="meter"><i id="lvl"></i></div>
+      <div class="row"><span>Gehört: <b class="num" id="lBpm">– BPM</b> · <b id="lKey">–</b></span></div>
+      <div id="ident" class="small mute" style="margin-top:8px">Sammle Audio … erste Auswertung nach ca. 12 Sekunden.</div>
+      <label class="row small" style="margin-top:10px"><input type="checkbox" id="auto"> Erkannten Track automatisch als „Jetzt läuft“ übernehmen</label>
+    </div>
+    <div class="note" id="micNote" hidden></div>
+    <div class="live">
+      <div class="row"><button id="primeBtn" type="button">Mit Prime 4 verbinden</button><span class="small mute" id="primeSt">nicht verbunden</span></div>
+      <div id="deckInfo" class="small" style="margin-top:8px"></div>
+    </div>
+  </div>
+  <div class="card wheel"><svg id="wheel" viewBox="0 0 400 400" role="img" aria-label="Camelot-Rad mit laufender und passenden Tonarten"></svg>
+    <div class="small mute">Camelot-Rad · Zahl = freie Tracks in dieser Tonart</div></div>
+</section>
+
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:14px 0 18px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}.seg button{border:0;border-radius:0}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sug{display:grid;gap:10px}
+.s{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.s .k{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#111;font-stretch:115%}
+.s .n{font-weight:700;font-size:17px;overflow-wrap:anywhere}.s .why{font-size:14px;color:var(--mute)}
+.s .sc{font-size:13px;color:var(--mute);text-align:right}
+.bar{height:6px;width:90px;border-radius:9px;background:var(--line);margin:4px 0 8px auto}.bar i{display:block;height:100%;border-radius:9px;background:var(--acc)}
+.s:first-child{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.empty{padding:22px;border:1px dashed var(--line);border-radius:14px;color:var(--mute)}
+@media(max-width:600px){.s{grid-template-columns:44px minmax(0,1fr)}.s .k{width:44px;height:44px}.s .act{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}.s .act .bar{margin:0 12px 0 0}}
+</style>
+<section class="band" style="padding-top:0">
+  <h2>Passt als Nächstes</h2>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="Energie"><button data-m="down">Energie runter</button><button data-m="hold">Halten</button><button data-m="up">Energie hoch</button></div>
+    <label class="row">Tempo-Toleranz <input type="range" id="tol" min="2" max="12" step="1" style="width:120px"> <b class="num" id="tolV"></b></label>
+    <label class="row"><input type="checkbox" id="dbl"> Halbes/doppeltes Tempo erlauben</label>
+    <label class="row"><input type="checkbox" id="quiz"> Üben: erst selbst wählen <b class="num small" id="quizSc"></b></label>
+    <label class="row">Set-Plan <select id="plan" style="min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 10px">
+      <option value="free">Frei (du steuerst die Energie)</option><option value="warmup">Warm-up: langsam steigern</option><option value="peak">Peak-Time: hoch halten</option><option value="closing">Closing: sanft runter</option><option value="journey">Ganzer Abend: Bogen</option></select></label>
+    <label class="row" id="planLenWrap" hidden>Länge <input type="number" id="planLen" min="5" max="80" step="1" style="width:76px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 8px"> Tracks</label>
+    <label class="row" id="genWrap" hidden>Stil <select id="gen" style="min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 10px"></select></label>
+  </div>
+  <div class="sug" id="sug"></div>
+  <div class="card" id="aiBox" style="margin-top:18px" hidden>
+    <div><b style="font-size:22px">KI-DJ</b> <span class="small mute">mit Claude</span><div class="small mute">Frag Claude wie einen erfahrenen DJ: was als Nächstes am besten kommt, wie die nächsten Tracks laufen könnten und welche neuen Tracks passen würden.</div></div>
+    <div id="aiKeyBox" class="note" style="margin-top:12px" hidden>
+      <b>Claude in der Desktop-App einschalten</b><br>Dafür brauchst du einen eigenen API-Schlüssel von Anthropic: auf <a href="https://console.anthropic.com/settings/keys">console.anthropic.com</a> anmelden, Guthaben aufladen, unter „API Keys“ einen Schlüssel erstellen und hier einfügen. Er wird verschlüsselt nur auf diesem Rechner gespeichert. Eine Frage kostet mit „Beste Qualität“ etwa 1 Rappen, mit „Schnell & günstig“ fast nichts.
+      <div class="row" style="margin-top:10px"><input type="password" id="aiKey" autocomplete="off" placeholder="sk-ant-…" aria-label="API-Schlüssel" style="flex:1 1 220px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 12px">
+      <select id="aiModel" aria-label="Qualität" style="min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 10px"><option value="claude-sonnet-5-5">Beste Qualität (Sonnet)</option><option value="claude-haiku-5-5">Schnell &amp; günstig (Haiku)</option></select>
+      <button class="pri" id="aiKeySave" type="button">Speichern</button></div><div class="small" id="aiKeyMsg" style="margin-top:6px"></div>
+    </div>
+    <div id="aiTools">
+    <div class="row" style="margin-top:14px"><button class="pri" id="aiBest" type="button">Bester nächster Track</button><button id="aiPlan" type="button">Nächste 5 planen</button><button id="aiBtn" type="button">Neue Tracks entdecken</button><span class="small mute" id="aiKeyInfo"></span></div>
+    <div class="row" style="margin-top:12px"><label class="row">Musikstil
+      <select id="aiGenre" style="min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 10px">
+        <option value="">Wie der laufende Track (automatisch)</option>
+        <optgroup label="House"><option>House</option><option>Deep House</option><option>Tech House</option><option>Afro House</option><option>Melodic House</option><option>Progressive House</option><option>Funky / Disco House</option><option>Organic House</option></optgroup>
+        <optgroup label="Techno"><option>Techno</option><option>Melodic Techno</option><option>Peak Time / Hard Techno</option><option>Minimal / Deep Tech</option></optgroup>
+        <optgroup label="Trance &amp; Hard"><option>Trance</option><option>Psytrance</option><option>Hardstyle</option><option>Hardcore / Gabber</option></optgroup>
+        <optgroup label="Bass"><option>Drum &amp; Bass</option><option>Liquid DnB</option><option>Dubstep</option><option>UK Garage / Speed Garage</option><option>Bass House</option></optgroup>
+        <optgroup label="Urban"><option>Hip-Hop</option><option>Old School Hip-Hop</option><option>R&amp;B</option><option>Trap</option><option>Afrobeats</option><option>Amapiano</option><option>Dancehall</option><option>Reggaeton / Latin</option><option>Moombahton</option></optgroup>
+        <optgroup label="Party"><option>EDM / Big Room</option><option>Charts / Pop</option><option>Pop Remixes</option><option>90er / Eurodance</option><option>80er</option><option>2000er Party</option><option>Schlager / Party-Schlager</option><option>Rock / Indie Party</option></optgroup>
+        <optgroup label="Groove"><option>Disco / Nu-Disco</option><option>Funk / Soul</option><option>Indie Dance</option><option>Breaks</option><option>Downtempo / Chill</option><option>Lounge / Bar</option></optgroup>
+      </select></label>
+      <label class="row"><input type="checkbox" id="aiMix"> Auch passende Stile daneben erlauben</label>
+      <label class="row"><input type="checkbox" id="aiAuto"> Nach jedem Track automatisch neue Tipps</label>
+      <label class="row" id="aiWebWrap" hidden><input type="checkbox" id="aiWeb"> Online nachschlagen (aktuelle Releases, echte BPM/Tonart – ca. 5 Rappen pro Suche)</label></div>
+    <div id="aiOut" class="sug" style="margin-top:14px"></div>
+    <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px"><b>Frag den KI-DJ</b><div class="small mute">z. B. „Wie mische ich von House in Techno?“ oder „Was spiele ich, wenn die Tanzfläche leer wird?“</div>
+      <div id="chatLog" style="display:grid;gap:8px;margin:10px 0"></div>
+      <form id="chatForm" class="row"><input id="chatIn" type="text" autocomplete="off" placeholder="Deine Frage …" aria-label="Frage an den KI-DJ" style="flex:1 1 220px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 12px"><button class="pri" id="chatSend" type="submit">Fragen</button></form></div>
+    <div id="wishBox" style="margin-top:16px" hidden><div class="row" style="justify-content:space-between"><b>Merkliste: noch besorgen</b><div class="row"><button id="wishCopy" type="button">Liste kopieren</button><button id="wishClear" type="button">Leeren</button></div></div><ol id="wishOut" style="margin:8px 0 0;padding-left:22px"></ol></div>
+    <div class="small mute" style="margin-top:12px">Claude kann sich irren – BPM und Tonart neuer Tracks sind Schätzungen. Hör vor dem Auflegen kurz rein.</div>
+    </div>
+  </div>
+</section>
+
+<style>
+.coach{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px}
+.coach ol{margin:8px 0 0;padding-left:22px}.coach li{margin:6px 0}
+.big{font-size:clamp(28px,4vw,40px);font-weight:800;font-stretch:118%;line-height:1.1}
+.grid32{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0}
+.grid32 i{height:22px;border-radius:5px;background:var(--line)}.grid32 i.one{outline:2px solid var(--mute);outline-offset:-2px}
+.grid32 i.on{background:var(--acc)}.grid32 i.past{background:color-mix(in srgb,var(--acc) 30%,var(--line))}
+details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:14px}summary{cursor:pointer;font-weight:700;min-height:28px}
+@media(max-width:760px){.coach{grid-template-columns:1fr}}
+</style>
+<section class="band" style="padding-top:0">
+  <h2>Mix-Coach</h2>
+  <p class="mute" style="margin:6px 0 14px">So machst du den Übergang zum gewählten Track – Schritt für Schritt, damit du ein Gefühl fürs Mixen bekommst.</p>
+  <div class="card coach" id="coach"><div class="mute">Sobald ein Track läuft, erscheint hier die Anleitung für den Übergang.</div></div>
+  <details><summary>Kurz erklärt: BPM, Camelot, Phrasen, Energie</summary>
+    <p><b>BPM</b> sind Schläge pro Minute. Zwei Tracks lassen sich nur sauber mischen, wenn ihre Kicks gleich schnell laufen – dafür ist der Pitch-Fader da. Bis etwa ±6 % fällt die Änderung kaum auf.</p>
+    <p><b>Camelot-Rad:</b> Jede Tonart hat eine Zahl (1–12) und einen Buchstaben (A = Moll, B = Dur). Gleiche Zahl, ±1 oder A↔B mit gleicher Zahl klingen zusammen harmonisch. Das Rad oben leuchtet genau dort, wo es passt.</p>
+    <p><b>Phrasen:</b> Fast jede Club-Musik ist in Blöcken von 8 Takten (32 Schlägen) gebaut. Starte den neuen Track auf der „1“ einer neuen Phrase, dann wirken Breaks und Drops beider Tracks wie aus einem Guss. Der Phrasen-Zähler im Coach hilft dir beim Mitzählen.</p>
+    <p><b>Energie</b> (1–10) misst, wie laut und dicht ein Track im Vergleich zu deiner Bibliothek ist. Ein gutes Set baut Energie langsam auf, gönnt dem Publikum zwischendurch eine Pause und steigert dann wieder.</p>
+  </details>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="row" style="justify-content:space-between"><h2>Set-Verlauf</h2><div class="row"><button id="copyList" type="button">Tracklist kopieren</button><button class="pri" id="saveSetBtn" type="button">Set speichern</button><button id="newSetBtn" type="button">Neues Set</button></div></div>
+  <form id="saveSetForm" class="row" style="margin-top:12px" hidden><input id="setName" type="text" maxlength="80" aria-label="Name des Sets" style="flex:1 1 240px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 12px"><button class="pri" type="submit">Speichern</button><button type="button" id="saveSetCancel">Abbrechen</button></form>
+  <p class="small" id="setMsg" style="min-height:20px;margin:8px 0 0"></p>
+  <div class="fig" id="curveBox" style="min-height:200px;margin-top:14px" hidden><svg id="curve" role="img" aria-label="Energie- und Tempokurve deines Sets"></svg></div>
+  <div class="small mute" id="curveLeg" hidden><span style="color:var(--acc)">●</span> Energie (1–10) · <span style="color:var(--ok)">●</span> Tempo (BPM)</div>
+  <div id="histOut" style="margin-top:14px"></div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <h2>Meine Sets</h2>
+  <p class="mute" style="margin:6px 0 14px">Gespeicherte Sets mit Tracklist. Beim Öffnen startet die App mit einem leeren Set – ein älteres Set landet vorher automatisch hier.</p>
+  <div id="setsOut"></div>
+</section>
+
+<style>
+.libtools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.libtools input[type=search]{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);flex:1 1 220px}
+.prog{font-size:14px;color:var(--mute);min-height:22px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.r{text-align:right}tr.used td{opacity:.5}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+td select{min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:0 6px}
+td button{min-height:36px;padding:0 10px;font-size:14px}
+.tg{font-size:12px;color:var(--mute)}
+</style>
+<section class="band" style="padding-top:0" id="libSec">
+  <h2>Deine Bibliothek</h2>
+  <div class="libtools">
+    <label><button class="pri" id="addF" type="button">Dateien hinzufügen</button></label>
+    <button id="addD" type="button">Ordner hinzufügen</button>
+    <button id="resetSet" type="button">Set neu starten</button>
+    <button id="clearLib" type="button">Bibliothek leeren</button>
+    <button id="bkOut" type="button">Bibliothek sichern</button>
+    <button id="bkIn" type="button">Sicherung laden</button>
+    <input type="search" id="q" placeholder="Suchen nach Titel, Artist, Tonart …" aria-label="Bibliothek durchsuchen">
+    <input type="file" id="fIn" multiple accept="audio/*,.mp3,.wav,.flac,.m4a,.aac,.ogg" hidden>
+    <input type="file" id="dIn" webkitdirectory multiple hidden>
+  </div>
+  <div id="bkBox" hidden style="margin:10px 0"><textarea id="bkTxt" rows="4" style="width:100%;font:13px/1.4 monospace;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:10px" placeholder="Hier eine kopierte Sicherung einfügen …"></textarea><div class="row" style="margin-top:8px"><button class="pri" id="bkApply" type="button">Sicherung übernehmen</button><span class="small mute" id="bkMsg"></span></div></div>
+  <div class="small mute" id="folders"></div>
+  <div class="prog" id="prog"></div>
+  <div class="scroll" id="libWrap"></div>
+  <p class="small mute">Die Analyse läuft komplett auf deinem Gerät, nichts wird hochgeladen. BPM und Tonart aus ID3-Tags (z. B. von Rekordbox oder Mixed In Key) haben Vorrang; sonst schätzt die App sie selbst. Liegt das Tempo daneben, korrigiere es mit ½ oder ×2.</p>
+</section>
+
+<style>
+#deck{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--panel);border-top:2px solid var(--acc);box-shadow:0 -8px 24px rgba(0,0,0,.25);padding:10px max(4vw,12px)}
+#deck .in{max-width:1240px;margin:auto;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:center}#deck .opts{grid-column:1/-1;border-top:1px solid var(--line);padding-top:8px}
+#dkPlay{width:52px;height:52px;border-radius:50%;padding:0;font-size:18px}
+#deck input[type=range]{width:100%;accent-color:var(--acc)}#deck .opts{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px}
+body:has(#deck:not([hidden])){padding-bottom:190px}
+@media(max-width:600px){#deck .opts{font-size:13px;gap:4px 10px}}
+</style>
+<div id="deck" hidden role="region" aria-label="Player"><div class="in">
+  <button class="pri" id="dkPlay" type="button" aria-label="Abspielen">▶</button>
+  <div><div id="dkNext" class="small" style="display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;margin-bottom:4px" hidden><span style="color:var(--acc);font-weight:700">Als Nächstes:</span><b id="dkNextT"></b><span class="mute" id="dkNextI"></span><button id="dkNextBtn" type="button" style="min-height:28px;padding:0 8px;font-size:13px">ändern</button></div>
+    <div style="display:flex;justify-content:space-between;gap:10px"><b id="dkT" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><span class="num small mute" id="dkTime"></span></div>
+    <input type="range" id="dkSeek" min="0" max="1" value="0" step="1" aria-label="Position im Track"></div>
+  <div class="opts"><label class="row">Lautstärke <input type="range" id="dkVol" min="0" max="1" step="0.05" value="0.9" style="width:90px"></label>
+    <label class="row"><input type="checkbox" id="dkAuto"> „Spielen“ spielt ab</label>
+    <label class="row" title="Am Ende automatisch in den besten passenden Track überblenden – im Takt, mit Bass-Tausch"><input type="checkbox" id="dkMix"> Automix</label>
+    <label class="row">Übergang <select id="dkLen" style="min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:0 6px"><option value="16">4 Takte</option><option value="32">8 Takte</option><option value="64">16 Takte</option></select></label>
+    <button id="dkNow" type="button" style="min-height:36px" title="Ab dem nächsten Schlag in den besten passenden Track überblenden">Jetzt überblenden</button>
+    <span class="mute" id="dkInfo"></span><button id="dkClose" type="button" style="min-height:36px">Player schließen</button></div>
+</div></div>
+
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script id="dsp">
+const camMaj=pc=>((pc*7+7)%12)+1, camMin=pc=>camMaj((pc+3)%12);
+/* ---------- FFT + Analyse ---------- */
+function makeFFT(n){const rev=new Uint32Array(n),co=new Float32Array(n/2),si=new Float32Array(n/2),bits=Math.log2(n);
+  for(let i=0;i<n;i++){let r=0;for(let b=0;b<bits;b++)r|=((i>>b)&1)<<(bits-1-b);rev[i]=r}
+  for(let i=0;i<n/2;i++){co[i]=Math.cos(2*Math.PI*i/n);si[i]=Math.sin(2*Math.PI*i/n)}
+  return(re,im)=>{for(let i=0;i<n;i++){const j=rev[i];if(j>i){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+    for(let size=2;size<=n;size*=2){const h=size/2,st=n/size;for(let i=0;i<n;i+=size)for(let j=0;j<h;j++){const k=j*st,a=i+j,b=a+h,
+      tr=re[b]*co[k]+im[b]*si[k],ti=im[b]*co[k]-re[b]*si[k];re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti}}}}
+const FFTS={};const fftOf=n=>FFTS[n]||(FFTS[n]=makeFFT(n));
+const hann=n=>{const w=new Float32Array(n);for(let i=0;i<n;i++)w[i]=.5-.5*Math.cos(2*Math.PI*i/(n-1));return w};
+const MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],MIN=[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+function corr(a,b){const ma=a.reduce((x,y)=>x+y)/12,mb=b.reduce((x,y)=>x+y)/12;let n=0,da=0,db=0;for(let i=0;i<12;i++){n+=(a[i]-ma)*(b[i]-mb);da+=(a[i]-ma)**2;db+=(b[i]-mb)**2}return n/Math.sqrt(da*db+1e-12)}
+
+function analyze(x,sr){
+  // Onset-Hüllkurve
+  const N=1024,hop=128,fft=fftOf(N),w=hann(N),re=new Float32Array(N),im=new Float32Array(N),half=N/2;
+  let prev=new Float32Array(half),env=[],lowEnv=[],rms=0;const kHi=Math.max(2,Math.round(150*N/sr));
+  for(let p=0;p+N<=x.length;p+=hop){for(let i=0;i<N;i++){re[i]=x[p+i]*w[i];im[i]=0}fft(re,im);let f=0;
+    let fl=0;for(let k=1;k<half;k++){const m=Math.log(1+100*Math.hypot(re[k],im[k]));const d=m-prev[k];if(d>0){f+=d;if(k<=kHi)fl+=d}prev[k]=m}env.push(f);lowEnv.push(fl)}
+  for(let i=0;i<x.length;i++)rms+=x[i]*x[i];rms=Math.sqrt(rms/x.length);
+  const L=env.length,o=new Float32Array(L);let fluxMean=0;
+  for(let i=0;i<L;i++){let s=0,c=0;for(let j=Math.max(0,i-16);j<Math.min(L,i+16);j++){s+=env[j];c++}o[i]=Math.max(0,env[i]-s/c);fluxMean+=env[i]}
+  fluxMean/=Math.max(1,L);
+  const fr=sr/hop,maxLag=Math.min(L-2,Math.ceil(fr*4)),ac=new Float32Array(maxLag+2);
+  for(let l=1;l<=maxLag;l++){let s=0;for(let i=0;i+l<L;i++)s+=o[i]*o[i+l];ac[l]=s/(L-l)}
+  const ai=t=>{const i=Math.floor(t),f=t-i;return i+1>maxLag?0:ac[i]*(1-f)+ac[i+1]*f};
+  const score=b=>{const T=60*fr/b;let s=0;for(let m=1;m<=4;m++)s+=ai(m*T)/m;return s*Math.exp(-.5*(Math.log2(b/122)/0.9)**2)};
+  let best=120,bs=-1;for(let b=60;b<=200;b+=.5){const s=score(b);if(s>bs){bs=s;best=b}}
+  for(let b=best-1;b<=best+1;b+=.02){const s=score(b);if(s>bs){bs=s;best=b}}
+  let phase=0,period=0;{const T=60*fr/best;const lo=new Float32Array(L);for(let i=0;i<L;i++){let a=0,c=0;for(let j=Math.max(0,i-16);j<Math.min(L,i+16);j++){a+=lowEnv[j];c++}lo[i]=Math.max(0,lowEnv[i]-a/c)}
+    const src=lo.some(v=>v>0)?lo:o;let bp=-1;for(let ph=0;ph<T;ph+=.25){let sc=0;for(let k=0;ph+k*T<L-1;k++){const i=ph+k*T,j=Math.floor(i),f=i-j;sc+=src[j]*(1-f)+src[j+1]*f}if(sc>bp){bp=sc;phase=ph}}
+    phase=(phase*hop+N/2)/sr;
+    /* Feinabgleich: Kick-Anschläge im Zeitsignal suchen, dann Tempo + Schlag per Ausgleichsgerade */
+    {const a=Math.exp(-2*Math.PI*150/sr),n=x.length,lp=new Float32Array(n);let y=0;for(let i=0;i<n;i++){y=(1-a)*x[i]+a*y;lp[i]=y*y}
+     const w=Math.max(1,Math.round(.003*sr)),cs=new Float64Array(n+1);for(let i=0;i<n;i++)cs[i+1]=cs[i]+lp[i];
+     const bs=60/best,pts=[],R=Math.round(.06*sr);let k=0;
+     for(let tb=phase;tb<n/sr-.1;tb+=bs,k++){const c=Math.round(tb*sr);let bi=-1,bv=0;
+       for(let i=Math.max(w,c-R);i<Math.min(n-w,c+R);i++){const d=(cs[i+w]-cs[i])-(cs[i]-cs[i-w]);if(d>bv){bv=d;bi=i}}if(bi>0)pts.push([k,bi/sr])}
+     if(pts.length>8){const res=q=>q.map(([k,t])=>t-(phase+k*bs));let r=res(pts).sort((p,q)=>p-q),med=r[r.length>>1];
+       const good=pts.filter(([k,t])=>Math.abs(t-(phase+k*bs)-med)<.02);if(good.length>8){let sk=0,st=0,skk=0,skt=0;for(const [k,t] of good){sk+=k;st+=t;skk+=k*k;skt+=k*t}
+         const m=good.length,per=(m*skt-sk*st)/(m*skk-sk*sk),a0=(st-per*sk)/m;if(per>0&&Math.abs(per/bs-1)<.03){const kMid=Math.round((n/sr/2-a0)/per);period=per;phase=a0+kMid*per}}}}}
+  while(best<85)best*=2;while(best>=180)best/=2;
+  // Chroma
+  const N2=4096,f2=fftOf(N2),w2=hann(N2),r2=new Float32Array(N2),i2=new Float32Array(N2),pcs=new Int8Array(N2/2).fill(-1),bpc=new Int8Array(N2/2).fill(-1),ch=new Float64Array(12),bass=new Float64Array(12);
+  for(let k=1;k<N2/2;k++){const f=k*sr/N2;const pc=((Math.round(12*Math.log2(f/440))+69)%12+12)%12;if(f>=55&&f<=2500)pcs[k]=pc;if(f>=28&&f<=220)bpc[k]=pc}
+  for(let p=0;p+N2<=x.length;p+=N2/2){for(let i=0;i<N2;i++){r2[i]=x[p+i]*w2[i];i2[i]=0}f2(r2,i2);for(let k=1;k<N2/2;k++){const m=Math.hypot(r2[k],i2[k]);if(pcs[k]>=0)ch[pcs[k]]+=m;if(bpc[k]>=0)bass[bpc[k]]+=m}}
+  const bmax=Math.max(...bass)||1;
+  let bk=null,bc=-2;for(let t=0;t<12;t++){const rot=p=>Array.from({length:12},(_,i)=>p[(i-t+12)%12]);
+    const bb=.3*bass[t]/bmax,cM=corr(ch,rot(MAJ))+bb,cm=corr(ch,rot(MIN))+bb;if(cM>bc){bc=cM;bk=camMaj(t)+'B'}if(cm>bc){bc=cm;bk=camMin(t)+'A'}}
+  const nrm=Math.sqrt(ch.reduce((a,b)=>a+b*b,0))||1;
+  return{bpm:Math.round(best*10)/10,phase,period:period||60/best,key:bk,keyConf:bc,rms:20*Math.log10(rms+1e-9),flux:fluxMean,chroma:Array.from(ch,v=>Math.round(v/nrm*1000)/1000)}}
+function decimate(x,f){const n=Math.floor(x.length/f),y=new Float32Array(n);for(let i=0;i<n;i++){let s=0;for(let j=0;j<f;j++)s+=x[i*f+j];y[i]=s/f}return y}
+
+</script>
+<script>
+{
+const KEY='djnext.v1';
+const API=window.api||null;
+const S={tracks:[],used:[],cur:null,hist:[],histT:[],mode:'hold',tol:6,dbl:true,auto:false,quiz:false,qOk:0,qN:0,folders:[],genre:''};
+if(!API)try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+let lastSig='';
+const saveLocal=()=>{if(API){API.save(S);return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{const sig=JSON.stringify([S.used,S.hist,S.cur,S.wish||[],S.sets||[]]);if(sig!==lastSig){if(lastSig)S.stAt=Date.now();lastSig=sig}saveLocal();if(typeof cloudSoon==='function')cloudSoon()};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const byId=id=>S.tracks.find(t=>t.id===id);
+const isUsed=id=>S.used.includes(id);
+
+/* ---------- Tonarten / Camelot ---------- */
+const NAMES=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const CAMS=[];for(let n=1;n<=12;n++){CAMS.push(n+'A',n+'B')}
+const camName=c=>{if(!c)return'';const n=+c.slice(0,-1),L=c.slice(-1);for(let pc=0;pc<12;pc++){if(L==='B'&&camMaj(pc)===n)return NAMES[pc];if(L==='A'&&camMin(pc)===n)return NAMES[pc]+'m'}return''};
+const hue=c=>`hsl(${(+c.slice(0,-1)*30+120)%360} ${c.endsWith('B')?'70%':'62%'} ${c.endsWith('B')?'62%':'72%'})`;
+function parseKey(s){if(!s)return null;s=String(s).trim().replace(/♯/g,'#').replace(/♭/g,'b');
+  let m=s.match(/^0?(1[0-2]|[1-9])\s*([ABab])$/);if(m)return m[1]+m[2].toUpperCase();
+  m=s.match(/^(1[0-2]|[1-9])\s*([dm])$/);if(m){const n=((+m[1]+6)%12)+1;return n+(m[2]==='d'?'B':'A')}
+  m=s.match(/^([A-Ga-g])([#b]?)\s*(m|min|minor|moll|maj|major|dur)?$/i);if(!m)return null;
+  let pc={c:0,d:2,e:4,f:5,g:7,a:9,b:11}[m[1].toLowerCase()];if(m[2]==='#')pc++;if(m[2]==='b')pc--;pc=(pc+12)%12;
+  const minor=m[3]&&/^m(in|inor|oll)?$/i.test(m[3]);return minor?camMin(pc)+'A':camMaj(pc)+'B'}
+function harm(a,b){if(!a||!b)return[.4,'Tonart unbekannt'];
+  const n1=+a.slice(0,-1),n2=+b.slice(0,-1),L1=a.slice(-1),L2=b.slice(-1);let d=((n2-n1)%12+12)%12;if(d>6)d-=12;
+  if(a===b)return[1,'gleiche Tonart'];
+  if(L1===L2&&Math.abs(d)===1)return[.9,d>0?'Nachbar +1':'Nachbar −1'];
+  if(L1!==L2&&d===0)return[.85,L2==='B'?'Moll → Dur':'Dur → Moll'];
+  if(L1===L2&&d===2)return[.6,'Energieschub +2'];
+  if(L1!==L2&&Math.abs(d)===1)return[.5,'diagonal'];
+  if(L1===L2&&d===-2)return[.45,'−2'];
+  return[.05,'Tonart-Clash']}
+
+/* ---------- ID3 ---------- */
+function parseID3(h,b){try{if(h[0]!==73||h[1]!==68||h[2]!==51)return{};const ver=h[3],out={};let p=0;
+  while(p+10<b.length){const id=String.fromCharCode(b[p],b[p+1],b[p+2],b[p+3]);if(!/^[A-Z0-9]{4}$/.test(id))break;
+    const sz=ver===4?(b[p+4]<<21)|(b[p+5]<<14)|(b[p+6]<<7)|b[p+7]:((b[p+4]<<24)|(b[p+5]<<16)|(b[p+6]<<8)|b[p+7])>>>0;
+    if(['TIT2','TPE1','TBPM','TKEY','TCON'].includes(id)&&sz>1){const d=b.subarray(p+11,p+10+sz),e=b[p+10];
+      const t=new TextDecoder(e===0?'latin1':e===3?'utf-8':e===2?'utf-16be':'utf-16').decode(d).replace(/\0/g,' ').trim();out[id]=t}
+    p+=10+sz}
+  if(out.TCON)out.TCON=out.TCON.replace(/^\((\d+)\)\s*/,'').replace(/\s+/g,' ').trim();return out}catch(e){return{}}}
+async function readTags(src){try{const h=new Uint8Array(await src.head(10));if(h[0]!==73||h[1]!==68||h[2]!==51)return{};
+  const size=(h[6]<<21)|(h[7]<<14)|(h[8]<<7)|h[9];const all=new Uint8Array(await src.head(10+Math.min(size,2e6)));return parseID3(h,all.subarray(10))}catch(e){return{}}}
+
+/* ---------- Analyse im Hintergrund (Worker) ---------- */
+let WK=null,wkId=0;const wkWait=new Map();
+function worker(){if(WK!==null)return WK;try{const code=document.getElementById('dsp').textContent+
+  ';onmessage=e=>{const{id,x,sr}=e.data;try{postMessage({id,a:analyze(x,sr)})}catch(err){postMessage({id,err:String(err)})}}';
+  WK=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));
+  WK.onmessage=e=>{const w=wkWait.get(e.data.id);wkWait.delete(e.data.id);if(w)e.data.err?w[1](e.data.err):w[0](e.data.a)}}catch(e){WK=false}return WK}
+function analyzeAsync(x,sr){const w=worker();if(!w)return Promise.resolve(analyze(x,sr));const id=++wkId;
+  return new Promise((ok,no)=>{wkWait.set(id,[ok,no]);w.postMessage({id,x,sr},[x.buffer])})}
+
+/* ---------- Dateien laden ---------- */
+const files=new Map();const EXT=/\.(mp3|wav|flac|m4a|aac|ogg|oga|opus|webm|aif|aiff)$/i;
+let busy=false;const queue=[];
+const fileSrc=f=>({id:f.name+'|'+f.size,name:f.name,head:n=>f.slice(0,n).arrayBuffer(),all:()=>f.arrayBuffer(),file:f});
+const pathSrc=x=>({id:x.name+'|'+x.size,name:x.name,path:x.path,head:n=>API.readHead(x.path,n),all:()=>API.read(x.path)});
+function enqueue(srcs){let added=0;for(const s of srcs){if(!EXT.test(s.name))continue;if(s.file)files.set(s.id,s.file);
+    const t=byId(s.id);if(t){if(s.path&&t.path!==s.path){t.path=s.path;save()}if(!API&&s.file)idbPut(s.id,s.file);continue}
+    if(!queue.some(q=>q.id===s.id)){queue.push(s);added++}}
+  if(!busy&&queue.length)run();else if(!added){$('prog').textContent='Diese Tracks sind schon in deiner Bibliothek – die Musikdateien sind jetzt auf diesem Gerät gespeichert und abspielbar.';
+    render();if(DK.id&&!(DK.A&&DK.A.buf)&&playable(byId(DK.id)))setTimeout(()=>deckLoad(DK.id),300)}return added}
+const addFiles=list=>enqueue([...list].map(fileSrc));
+async function run(){busy=true;let done=0,err=0;const total=()=>done+queue.length;
+  while(queue.length){const s=queue.shift();$('prog').textContent=`Analysiere ${done+1} von ${total()}: ${s.name}`;
+    try{const tags=await readTags(s);const ctx=new OfflineAudioContext(1,1,22050);const buf=await ctx.decodeAudioData(await s.all());
+      const sr=buf.sampleRate,dur=buf.duration,len=Math.min(buf.length,Math.round(75*sr)),st=Math.max(0,Math.min(Math.round(buf.length*.28),buf.length-len));
+      const mono=new Float32Array(len);for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++)mono[i]+=d[st+i]/buf.numberOfChannels}
+      const fct=Math.max(1,Math.round(sr/11025)),a=await analyzeAsync(decimate(mono,fct),sr/fct);
+      let title=tags.TIT2,artist=tags.TPE1;const base=s.name.replace(EXT,'');
+      if(!title){const m=base.split(' - ');if(m.length>1){artist=artist||m[0].trim();title=m.slice(1).join(' - ').trim()}else title=base}
+      const tb=parseFloat((tags.TBPM||'').replace(',','.')),tk=parseKey(tags.TKEY);
+      if(/drum|dnb|d&b|d'n'b|jungle|neurofunk|liquid/i.test(tags.TCON||'')&&a.bpm<120)a.bpm=Math.round(a.bpm*20)/10;
+      if(!byId(s.id))S.tracks.push({id:s.id,title,artist:artist||'',genre:tags.TCON||'',path:s.path||null,dur:Math.round(dur),bpm:tb>40&&tb<250?Math.round(tb*10)/10:a.bpm,key:tk||a.key,src:(tb>40?'Tag':'Analyse')+'/'+(tk?'Tag':'Analyse'),
+        aBpm:a.bpm,aKey:a.key,rms:a.rms,flux:a.flux,chroma:a.chroma,beat0:+(st/sr+a.phase).toFixed(4),period:+a.period.toFixed(6)});save();if(!API&&s.file)idbPut(s.id,s.file);
+    }catch(e){err++}
+    done++;if(done%3===0||!queue.length)render();await new Promise(r=>setTimeout(r,0))}
+  if(DK.id&&!(DK.A&&DK.A.buf)&&playable(byId(DK.id)))setTimeout(()=>deckLoad(DK.id),300);
+  $('prog').textContent=`Fertig: ${done-err} Tracks analysiert`+(err?`, ${err} Datei(en) ließen sich nicht lesen (beschädigt oder Format nicht unterstützt – als MP3/WAV exportieren).`:'.');busy=false;render()}
+async function scanFolders(){if(!API||!S.folders.length)return;$('prog').textContent='Suche neue Tracks in deinen Ordnern …';
+  const list=await API.scan(S.folders);const n=enqueue(list.map(pathSrc));if(!n)$('prog').textContent=`${S.tracks.length} Tracks bereit · keine neuen Dateien in deinen Ordnern.`}
+
+/* ---------- Energie (1–10, relativ zur Bibliothek) ---------- */
+let EN={};function calcEnergy(){EN={};const ts=S.tracks.filter(t=>t.rms!=null),n=ts.length;
+  const rank=k=>{const s=[...ts].sort((a,b)=>a[k]-b[k]);const r={};s.forEach((t,i)=>r[t.id]=n>1?i/(n-1):.5);return r};
+  const a=rank('rms'),b=rank('flux');S.tracks.forEach(t=>EN[t.id]=t.rms==null?5:Math.round(1+9*(.5*a[t.id]+.5*b[t.id])))}
+
+/* ---------- Vorschläge ---------- */
+let LIVE=null;
+function reference(){const c=byId(S.cur);if(c)return{bpm:c.bpm,key:c.key,e:EN[c.id],chroma:c.chroma};if(LIVE)return{bpm:LIVE.bpm,key:LIVE.key,e:null};return null}
+function mode(){const p=S.plan||'free',n=S.hist.length,c=byId(S.cur),e=c?EN[c.id]:5;
+  if(p==='warmup')return'up';if(p==='closing')return'down';if(p==='peak')return e!=null&&e<7?'up':'hold';
+  if(p==='journey'){const f=n/(S.planLen||20);return f<.45?'up':f<.8?'hold':'down'}return S.mode}
+function bpmFit(b,ref){const rs=S.dbl?[1,2,.5]:[1];let best=null;for(const r of rs){const d=(b*r/ref-1)*100;if(!best||Math.abs(d)<Math.abs(best.d))best={d,r}}return best}
+function suggestions(){calcEnergy();const ref=reference();if(!ref)return[];
+  return S.tracks.filter(t=>!isUsed(t.id)&&t.id!==S.cur&&(!S.genre||(t.genre||'').toLowerCase()===S.genre.toLowerCase())).map(t=>{const[h,hw]=harm(ref.key,t.key);const bf=bpmFit(t.bpm,ref.bpm);
+    const bp=Math.max(0,1-Math.abs(bf.d)/S.tol);let es=.7;
+    if(ref.e!=null){const d=EN[t.id]-ref.e,M=mode();es=M==='hold'?1-Math.abs(d)/5:M==='up'?(d>=0&&d<=3?1-Math.abs(d-1.5)/4:d<0?.2-d*.04:.3):(d<=0&&d>=-3?1-Math.abs(d+1.5)/4:d>0?.2-d*.04:.3);es=Math.max(0,es)}
+    const sc=.45*h+.35*bp+.2*es;return{t,sc:Math.abs(bf.d)>S.tol*2?sc*.3:sc,hw,bf,h,bp,es}}).sort((a,b)=>b.sc-a.sc)}
+const fitOf=id=>suggestions().find(s=>s.t.id===id);
+
+/* ---------- Abspielen / Set ---------- */
+function play(id,o={}){if(!byId(id))return;coachId=null;S.cur=id;if(!isUsed(id))S.used.push(id);S.hist.push(id);S.histT.push(Date.now());save();render();if(S.aiAuto&&aiOK())setTimeout(aiTips,300);
+  if(!o.fromDeck&&!o.silent&&S.autoPlay!==false&&typeof deckLoad==='function')deckLoad(id)}
+function undo(){const id=S.hist.pop();S.histT.pop();if(!id)return;S.used=S.used.filter(u=>u!==id);S.cur=S.hist[S.hist.length-1]||null;save();render()}
+
+/* ---------- Mithören ---------- */
+let mic=null;
+/* ---------- Bildschirm wach halten (Mithören/Player) ---------- */
+let WL=null;async function keepAwake(on){try{if(on&&!WL&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}else if(!on&&WL){await WL.release();WL=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(mic||(typeof DK!=='undefined'&&DK.A&&DK.A.playing)))keepAwake(true)});
+async function toggleMic(){if(mic){mic.stop();mic=null;keepAwake(false);$('micBtn').textContent='Mithören starten';$('live').hidden=true;return}
+  try{const base={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:1}};let stream;
+    const gum=c=>{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return Promise.reject(new Error('kein Mikrofon'));return Promise.race([navigator.mediaDevices.getUserMedia(c),new Promise((_,no)=>setTimeout(()=>no(new Error('Zeitüberschreitung')),API?20000:4000))])};
+    try{stream=await gum({audio:S.micDev?{...base,deviceId:{exact:S.micDev}}:base})}
+    catch(err){if(!S.micDev)throw err;S.micDev='';save();stream=await gum({audio:base})}
+    const used=stream.getAudioTracks()[0];if(used)$('ident').textContent='Höre über: '+(used.label||'Mikrofon')+' … erste Auswertung nach ca. 12 Sekunden.';listMics();
+    const ctx=new AudioContext(),src=ctx.createMediaStreamSource(stream),sp=ctx.createScriptProcessor(4096,1,1),fct=Math.max(1,Math.round(ctx.sampleRate/11025)),sr=ctx.sampleRate/fct;
+    const cap=Math.round(16*sr),ring=new Float32Array(cap);let wp=0,filled=0,last=0;
+    sp.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0),y=decimate(d,fct);let s=0;for(const v of d)s+=v*v;
+      $('lvl').style.width=Math.min(100,Math.sqrt(s/d.length)*400)+'%';
+      for(const v of y){ring[wp]=v;wp=(wp+1)%cap}filled=Math.min(cap,filled+y.length);
+      const now=ctx.currentTime;if(filled>=sr*12&&now-last>6){last=now;const seg=new Float32Array(filled);for(let i=0;i<filled;i++)seg[i]=ring[(wp-filled+i+cap)%cap];
+        setTimeout(()=>hear(analyze(seg,sr)),0)}};
+    src.connect(sp);sp.connect(ctx.destination);
+    mic={stop:()=>{sp.disconnect();src.disconnect();stream.getTracks().forEach(t=>t.stop());ctx.close()}};keepAwake(true);
+    $('micBtn').textContent='Mithören stoppen';$('live').hidden=false;$('micNote').hidden=true;
+  }catch(e){const n=$('micNote');n.hidden=false;
+    n.innerHTML=window.self!==window.top?'<b>Claude lässt Apps nicht aufs Mikrofon zugreifen</b> – darum kann ich hier nicht mithören. So geht es trotzdem:<br>• <b>Tap-Tempo:</b> Tippe im Takt der Musik auf „Tap-Tempo“ (oder Taste T) – nach 4 Tipps richten sich die Vorschläge nach diesem Tempo.<br>• <b>Track antippen:</b> Den laufenden Track in der Bibliothek suchen und auf „Spielen“ tippen (im Player den Haken bei „Spielen spielt ab“ entfernen, wenn die Musik vom Prime 4 kommt).<br>• <b>Echtes Mithören:</b> In der Desktop-App für Mac/Windows mit deinem USB-Mikrofon.'
+      :API?'Kein Zugriff auf das Mikrofon. Windows: Einstellungen → Datenschutz und Sicherheit → Mikrofon → „Desktop-Apps Zugriff erlauben“ einschalten. Mac: Systemeinstellungen → Datenschutz & Sicherheit → Mikrofon → „Nächster Track“ einschalten. Prüfe auch, ob das USB-Mikrofon angeschlossen ist, und starte die App neu.':'Kein Zugriff auf das Mikrofon. Erlaube ihn in den Browser-Einstellungen und versuche es erneut.';
+    if(window.self!==window.top){$('tapBtn').classList.add('pri');setTimeout(()=>$('tapBtn').classList.remove('pri'),8000)}}}
+let cand=null;
+function hear(a){LIVE=a;$('lBpm').textContent=a.bpm.toFixed(1)+' BPM';$('lKey').textContent=a.key+' ('+camName(a.key)+')';
+  let best=null,second=0;for(const t of S.tracks){const bf=Math.min(...[1,2,.5].map(r=>Math.abs(t.bpm*r/a.bpm-1)));const bs=Math.max(0,1-bf/.04);
+    let cs=0;for(let i=0;i<12;i++)cs+=(t.chroma?.[i]||0)*a.chroma[i];const s=.4*bs+.6*cs;
+    if(!best||s>best.s){second=best?best.s:0;best={t,s}}else if(s>second)second=s}
+  const el=$('ident');cand=null;
+  if(best&&best.s>.78&&best.s-second>.02){cand=best.t;
+    if(best.t.id===S.cur)el.innerHTML=`Bestätigt: <b>${esc(best.t.title)}</b> läuft.`;
+    else if(S.auto){play(best.t.id,{silent:true});el.innerHTML=`Erkannt und übernommen: <b>${esc(best.t.title)}</b>`}
+    else el.innerHTML=`Erkannt (${Math.round(best.s*100)} %): <b>${esc(best.t.title)}</b> <button id="take" type="button">Übernehmen</button>`}
+  else el.textContent='Kein Track aus deiner Bibliothek sicher erkannt – Vorschläge richten sich nach dem gehörten Tempo und der Tonart.';
+  render()}
+document.addEventListener('click',e=>{if(e.target.id==='take'&&cand){play(cand.id);$('ident').innerHTML=`Übernommen: <b>${esc(cand.title)}</b>`}});
+
+/* ---------- Darstellung ---------- */
+const fmtD=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function render(){calcEnergy();const n=S.tracks.length,u=S.used.filter(id=>byId(id)).length;
+  $('pTracks').textContent=n+' Tracks';$('pUsed').textContent=u+' gespielt';$('pLeft').textContent=(n-u)+' übrig';
+  const c=byId(S.cur);
+  if(c){$('nowT').textContent=c.title;$('nowA').textContent=c.artist||' ';
+    $('nowS').innerHTML=`<div class="stat"><b class="num">${c.bpm.toFixed(1)}</b><span>BPM</span></div><div class="stat"><b>${esc(c.key)}</b><span>${esc(camName(c.key))}</span></div><div class="stat"><b class="num">${EN[c.id]}</b><span>Energie / 10</span></div><div class="stat"><b class="num">${fmtD(c.dur)}</b><span>Länge</span></div>`}
+  else{$('nowT').textContent=LIVE?'Unbekannter Track':'Noch nichts';$('nowS').innerHTML=LIVE?`<div class="stat"><b class="num">${LIVE.bpm.toFixed(1)}</b><span>BPM gehört</span></div><div class="stat"><b>${esc(LIVE.key)}</b><span>Tonart gehört</span></div>`:''}
+  $('undoBtn').disabled=!S.hist.length;
+  const M=mode();document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===M));
+  $('plan').value=S.plan||'free';$('planLenWrap').hidden=S.plan!=='journey';$('planLen').value=S.planLen||20;
+  $('start').hidden=S.tracks.length>0;const demo=S.tracks.some(t=>String(t.id).startsWith('demo|'));$('demoBar').hidden=!demo;$('demoOffer').hidden=S.tracks.length>0;document.body.classList.toggle('club',!!S.club);$('clubBtn').setAttribute('aria-pressed',!!S.club);
+  $('tol').value=S.tol;$('tolV').textContent='±'+S.tol+' %';$('dbl').checked=S.dbl;$('auto').checked=S.auto;
+  // Vorschläge
+  const all=suggestions(),box=$('sug');let sg=all.slice(0,6),quizOpen=false;
+  $('quiz').checked=S.quiz;$('quizSc').textContent=S.qN?`${S.qOk}/${S.qN} Treffer`:'';
+  if(S.quiz&&all.length>=3){const rk=S.cur||('live'+(LIVE?.key||''));
+    if(Q.ref!==rk||Q.ids.some(id=>isUsed(id)||!byId(id))){const pool=all.slice(3);const pick=[all[0],all[1]];
+      for(let i=0;i<2&&pool.length;i++)pick.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+      Q={ref:rk,ids:pick.map(p=>p.t.id).sort(()=>Math.random()-.5),pick:null}}
+    sg=Q.ids.map(id=>all.find(s=>s.t.id===id)).filter(Boolean);quizOpen=Q.pick==null;if(!quizOpen)sg.sort((a,b)=>b.sc-a.sc)}
+  if(!n)box.innerHTML='<div class="empty">Füge unten deine Tracks hinzu. Danach wählst du den ersten Track mit „Spielen“ – ab dann steht hier immer, was als Nächstes passt.</div>';
+  else if(!reference())box.innerHTML='<div class="empty">Wähle in der Bibliothek den Track, der gerade läuft („Spielen“), oder starte das Mithören.</div>';
+  else if(!sg.length)box.innerHTML='<div class="empty">Alle Tracks sind gespielt. Mit „Set neu starten“ wird alles wieder freigegeben.</div>';
+  else box.innerHTML=(!S.quiz&&sg[0]&&Math.abs(sg[0].bf.d)>S.tol?'<div class="note" style="margin:0">Kein freier Track passt im Tempo. Der Mix-Coach unten zeigt dir, wie du trotzdem sauber wechselst (Echo-Out, Breakdown oder Brücken-Track).</div>':'')+(S.quiz&&!quizOpen&&Q.pick?quizFeedback(sg):S.quiz&&quizOpen?'<div class="note" style="margin:0">Welcher dieser vier Tracks passt am besten als Nächstes? Schau auf Tempo, Tonart (Rad oben) und Energie – dann wähle.</div>':'')+sg.map(({t,sc,hw,bf})=>{const ref=reference(),d=bf.d,adj=-d;
+    if(quizOpen)return`<div class="s" style="border-color:var(--line);box-shadow:none"><div class="k" style="background:${t.key?hue(t.key):'var(--line)'}">${esc(t.key||'?')}</div>
+    <div><div class="n">${esc(t.title)}${t.artist?` <span class="mute" style="font-weight:400">· ${esc(t.artist)}</span>`:''}</div><div class="why"><span class="num">${t.bpm.toFixed(1)} BPM</span> · ${esc(camName(t.key))} · Energie ${EN[t.id]}</div></div>
+    <div class="act"><button class="pri" data-pick="${esc(t.id)}">Den nehme ich</button></div></div>`;
+    return`<div class="s"><div class="k" style="background:${t.key?hue(t.key):'var(--line)'}">${esc(t.key||'?')}</div>
+    <div><div class="n">${esc(t.title)}${t.artist?` <span class="mute" style="font-weight:400">· ${esc(t.artist)}</span>`:''}</div>
+    <div class="why"><span class="num">${t.bpm.toFixed(1)} BPM</span>${Math.abs(d)>S.tol?' · <b style="color:var(--acc)">Tempowechsel nötig</b>':`${bf.r!==1?` (${bf.r===2?'halbes':'doppeltes'} Tempo)`:''} · Tempo <span class="num">${adj>=0?'+':'−'}${Math.abs(adj).toFixed(1)} %</span>`} · ${esc(ref.key||'?')} → ${esc(t.key||'?')} ${esc(hw)} · Energie ${EN[t.id]}</div></div>
+    <div class="act"><div class="sc">Passt <span class="num">${Math.round(sc*100)} %</span></div><div class="bar"><i style="width:${Math.round(sc*100)}%"></i></div><div class="row" style="justify-content:flex-end">${canPre(t)?`<button data-pre="${esc(t.id)}">${auId===t.id?'Stopp':'Vorhören'}</button>`:''}<button data-coach="${esc(t.id)}">Coach</button><button data-next="${esc(t.id)}" aria-pressed="${S.nextId===t.id}">${S.nextId===t.id?'✓ Als Nächstes':'Als Nächstes'}</button><button class="pri" data-play="${esc(t.id)}">Spielen</button></div></div></div>`}).join('');
+  renderCoach(all);drawWheel();renderLib();renderHist();renderGenres();renderWish();drawCurve();renderSets();if(typeof deckUI==='function')deckUI();
+  $('aiAuto').checked=!!S.aiAuto;if(S.aiGenre!=null&&document.activeElement!==$('aiGenre'))$('aiGenre').value=S.aiGenre;$('aiMix').checked=!!S.aiMix;
+  $('folders').innerHTML=API&&S.folders.length?'Musikordner: '+S.folders.map(f=>`<span class="pill" style="display:inline-flex;gap:6px;align-items:center;margin:2px">${esc(f)} <button data-unfold="${esc(f)}" aria-label="Ordner entfernen" style="min-height:28px;padding:0 8px">×</button></span>`).join(' '):''}
+function renderGenres(){const cnt={};S.tracks.forEach(t=>{const g=(t.genre||'').trim();if(g)cnt[g]=(cnt[g]||0)+1});const gs=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+  $('genWrap').hidden=!gs.length;const sel=$('gen');const want=['',...gs].join('|');if(sel.dataset.k!==want){sel.dataset.k=want;
+    sel.innerHTML='<option value="">Alle Stile</option>'+gs.map(g=>`<option value="${esc(g)}">${esc(g)} (${cnt[g]})</option>`).join('')}sel.value=gs.includes(S.genre)?S.genre:''}
+let Q={ref:null,ids:[],pick:null},coachId=null;
+function quizFeedback(sg){const best=sg[0],p=sg.find(s=>s.t.id===Q.pick);if(!p)return'';
+  const why=s=>`Tonart ${s.hw}, Tempo ${Math.abs(s.bf.d).toFixed(1)} % entfernt, Energie ${EN[s.t.id]}`;
+  const txt=p===best?`<b>Volltreffer!</b> „${esc(p.t.title)}“ war die beste Wahl: ${esc(why(p))}.`
+    :p.sc>=best.sc-.08?`<b>Gut gewählt!</b> „${esc(p.t.title)}“ passt fast genauso gut wie „${esc(best.t.title)}“.`
+    :`<b>Knapp daneben.</b> Du hast „${esc(p.t.title)}“ gewählt (${esc(why(p))}). Besser: „${esc(best.t.title)}“ – ${esc(why(best))}.`;
+  return`<div class="note" style="margin:0">${txt} <button data-again="1" type="button">Neue Runde</button></div>`}
+
+/* ---------- Mix-Coach ---------- */
+const fmtT=s=>Math.max(0,Math.floor(s/60))+':'+String(Math.max(0,Math.floor(s%60))).padStart(2,'0');
+const KEYTXT={'gleiche tonart':'Gleiche Tonart – klingt fast immer sauber, auch lange Überblendungen über 16–32 Takte gehen.','nachbar':'Ein Schritt auf dem Camelot-Rad – harmonisch, bringt etwas Bewegung. Lange Blends sind okay.','moll':'Gleiche Zahl, anderer Buchstabe: Die Stimmung kippt zwischen dunkel (Moll) und hell (Dur). Klingt harmonisch.','+2':'Zwei Schritte nach oben: ein hörbarer Energieschub. Lieber kürzer überblenden oder im Breakdown wechseln.','diagonal':'Diagonal geht, aber halte den Übergang eher kurz (8 Takte).','−2':'Zwei Schritte zurück: etwas dunkler. Kurz überblenden.','clash':'Die Tonarten beißen sich. Nur mit hartem Cut oder wenn gerade nur Drums laufen.','unbekannt':'Tonart unbekannt – hör im Kopfhörer, ob es zusammen klingt.'};
+const keyTxt=hw=>{const h=hw.toLowerCase();for(const k in KEYTXT)if(h.includes(k))return KEYTXT[k];return h.includes('dur')?KEYTXT.moll:KEYTXT.unbekannt};
+let beatT0=performance.now(),beatBpm=0;
+function counterHTML(bpm){return`<div><div class="small mute">Phrasen-Zähler · ${bpm.toFixed(1)} BPM</div><div class="big num" id="beatLbl">Takt 1 · 1</div>
+    <div class="grid32" id="grid">${Array.from({length:32},(_,i)=>`<i class="${i%4===0?'one':''}"></i>`).join('')}</div>
+    <div class="small" id="beatSrc" style="color:var(--ok);min-height:20px"></div><div class="small mute" style="margin-bottom:8px">8 Takte × 4 Schläge = eine Phrase. Tippe im Rhythmus der Musik genau auf eine „1“ (am besten am Anfang eines Drops oder Breaks), dann läuft der Zähler mit. Taste: Leertaste.</div>
+    <button class="pri" id="tapOne" type="button">Jetzt ist die „1“</button></div>`}
+function renderCoach(all){const el=$('coach'),ref=reference();
+  if(!ref){el.innerHTML='<div class="mute">Sobald ein Track läuft, erscheint hier die Anleitung für den Übergang – und der Phrasen-Zähler, mit dem du ein Gefühl für 8-Takt-Blöcke bekommst.</div>';beatBpm=0;return}
+  beatBpm=ref.bpm;
+  const s=(coachId&&all.find(x=>x.t.id===coachId))||all[0];
+  if(!s){el.innerHTML=`<div class="mute">Gerade gibt es keinen freien Track für einen Übergang. Nutze die Zeit zum Üben: Zähl mit dem Phrasen-Zähler die Phrasen des laufenden Tracks mit – hörst du, wie nach 8 Takten oft etwas Neues passiert?</div>${counterHTML(ref.bpm)}`;return}
+  if(S.quiz&&Q.pick==null&&!coachId){el.innerHTML=`<div class="mute">Erst wählen – dann zeigt dir der Coach, wie du den Übergang machst. Bis dahin: zähl schon mal die Phrasen mit.</div>${counterHTML(ref.bpm)}`;return}
+  const t=s.t,cur=byId(S.cur),pitch=(ref.bpm/(t.bpm*s.bf.r)-1)*100,ed=ref.e!=null?EN[t.id]-ref.e:null;
+  const outro=cur?32*4*60/cur.bpm:0,start=cur&&cur.dur?cur.dur-outro:null;
+  const energy=`<b>Energie:</b> ${ed==null?'Unbekannt.':ed>1?`steigt um ${ed} – gut, um die Tanzfläche anzuheizen.`:ed<-1?`sinkt um ${-ed} – eine Verschnaufpause fürs Publikum.`:'bleibt etwa gleich – hält den Flow.'}`;
+  if(Math.abs(s.bf.d)>S.tol){
+    const lo=Math.min(ref.bpm,t.bpm),hi=Math.max(ref.bpm,t.bpm);
+    const bridge=all.find(x=>x.t.id!==t.id&&x.t.bpm>lo+2&&x.t.bpm<hi-2&&Math.abs((x.t.bpm/ref.bpm-1)*100)<=S.tol);
+    el.innerHTML=`<div><div class="small mute">Nächster Track</div><div class="big" style="font-size:clamp(22px,3vw,30px)">${esc(t.title)}</div>
+    <p><b>Achtung, großer Tempowechsel:</b> ${ref.bpm.toFixed(0)} → ${t.bpm.toFixed(0)} BPM. Das lässt sich nicht sauber angleichen – so geht es trotzdem gut:</p>
+    <ol>
+    <li><b>Echo-Out:</b> Auf dem alten Track Echo/Delay einschalten (1 Beat), auf der „1“ einer Phrase den Kanal-Fader schnell runter – das Echo klingt aus, und du startest den neuen Track auf seiner ersten Kick.</li>
+    <li><b>Im Breakdown wechseln:</b> Warte, bis im alten Track die Drums aussetzen, und starte den neuen Track hart auf der „1“.</li>
+    ${bridge?`<li><b>Brücken-Track:</b> Spiel zuerst <b>${esc(bridge.t.title)}</b> (${bridge.t.bpm.toFixed(0)} BPM) – damit näherst du dich dem neuen Tempo in kleinen Schritten. <button data-coach="${esc(bridge.t.id)}" type="button">Coach für diesen Track</button></li>`:'<li><b>Tempo langsam ändern:</b> Zieh den Pitch des laufenden Tracks über ein, zwei Minuten in kleinen Schritten Richtung neues Tempo (höchstens ±4 %, sonst klingt es schief).</li>'}
+    </ol>
+    <p class="small"><b>Tonart:</b> ${esc(keyTxt(s.hw))}<br>${energy}</p></div>${counterHTML(ref.bpm)}`;return}
+  el.innerHTML=`<div><div class="small mute">Nächster Track</div><div class="big" style="font-size:clamp(22px,3vw,30px)">${esc(t.title)}</div>
+    <ol>
+    <li><b>Tempo angleichen:</b> Pitch von ${esc(t.title)} auf <b class="num">${pitch>=0?'+':'−'}${Math.abs(pitch).toFixed(1)} %</b> (${t.bpm.toFixed(1)} → ${(t.bpm*(1+pitch/100)).toFixed(1)} BPM)${s.bf.r!==1?', er läuft dann im '+(s.bf.r===2?'halben':'doppelten')+' Gefühl':''}.${Math.abs(pitch)>8?' Das ist mehr als ±8 % – stell die Pitch-Range auf ±16 % oder nimm einen anderen Track.':''} Zum Üben ohne SYNC: Im Kopfhörer die Kicks vergleichen und nachregeln, bis sie nicht mehr auseinanderlaufen.</li>
+    <li><b>Cue setzen:</b> Den neuen Track auf die erste Kick (die „1“) cuen.</li>
+    <li><b>Einstieg:</b> ${start&&start>30?`Starte ihn ungefähr bei <b class="num">${fmtT(start)}</b> des laufenden Tracks, also 32 Takte vor dessen Ende – `:''}genau auf die „1“ einer neuen Phrase. Der Phrasen-Zähler hilft beim Mitzählen.</li>
+    <li><b>Bass tauschen:</b> Beim neuen Track den Bass (LOW-EQ) ganz runter. Nach 16 Takten in einem Zug: alter Bass raus, neuer Bass rein.</li>
+    <li><b>Ausblenden:</b> Den alten Track über die nächsten 8–16 Takte mit dem Kanal-Fader rausnehmen.</li>
+    </ol>
+    <p class="small"><b>Tonart:</b> ${esc(keyTxt(s.hw))}<br>${energy}</p></div>${counterHTML(ref.bpm)}`}
+/* ---------- Player: Tracks wirklich abspielen (+ einfacher Automix) ---------- */
+const IDB={db:null,ids:new Set()};
+function idbOpen(){if(API||IDB.db!==null)return Promise.resolve(IDB.db);return new Promise(ok=>{try{const r=indexedDB.open('nt-audio',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>{IDB.db=r.result;try{const k=IDB.db.transaction('f').objectStore('f').getAllKeys();k.onsuccess=()=>{k.result.forEach(x=>IDB.ids.add(x));render()}}catch(e){}ok(IDB.db)};r.onerror=()=>{IDB.db=false;ok(false)}}catch(e){IDB.db=false;ok(false)}})}
+async function idbPut(id,file){const db=await idbOpen();if(!db||IDB.ids.has(id))return;try{const est=await navigator.storage?.estimate?.();if(est&&est.quota&&est.usage+file.size>est.quota*.8)return;
+  await new Promise((ok,no)=>{const t=db.transaction('f','readwrite');t.objectStore('f').put(file,id);t.oncomplete=ok;t.onerror=()=>no(t.error)});IDB.ids.add(id)}catch(e){}}
+async function idbGet(id){const db=await idbOpen();if(!db)return null;return new Promise(ok=>{try{const r=db.transaction('f').objectStore('f').get(id);r.onsuccess=()=>ok(r.result||null);r.onerror=()=>ok(null)}catch(e){ok(null)}})}
+async function idbClear(ids){const db=await idbOpen();if(!db)return;try{const st=db.transaction('f','readwrite').objectStore('f');for(const id of ids){st.delete(id);IDB.ids.delete(id)}}catch(e){}}
+const playable=t=>!!t&&((API&&t.path)||files.has(t.id)||IDB.ids.has(t.id));
+const mediaURL=p=>'media://local'+('/'+p.replace(/\\/g,'/')).replace(/^\/+/,'/').split('/').map(encodeURIComponent).join('/');
+const urls=new Map();
+async function srcOf(t){if(API&&t.path)return mediaURL(t.path);if(urls.has(t.id))return urls.get(t.id);
+  const f=files.get(t.id)||await idbGet(t.id);if(!f)return null;const u=URL.createObjectURL(f);urls.set(t.id,u);return u}
+/* Player auf Web-Audio-Basis: sampelgenaues Starten im Takt, EQ pro Deck, Bass-Tausch */
+const DK={ctx:null,master:null,A:null,B:null,id:null,mixing:false,plan:null,bufs:new Map(),raf:0};
+const BASS_CUT=-26;
+function audioGraph(){if(DK.ctx)return DK.ctx;const C=window.AudioContext||window.webkitAudioContext;const ctx=new C();DK.ctx=ctx;
+  DK.master=ctx.createGain();DK.master.gain.value=+$('dkVol').value;DK.master.connect(ctx.destination);
+  const mk=()=>{const eq=ctx.createBiquadFilter(),g=ctx.createGain();eq.type='lowshelf';eq.frequency.value=180;eq.gain.value=0;eq.connect(g);g.connect(DK.master);return{eq,g,src:null,buf:null,id:null,t0:0,off:0,rate:1,playing:false}};
+  DK.A=mk();DK.B=mk();return ctx}
+const posOf=d=>!d||!d.buf?0:d.playing?Math.min(d.buf.duration,d.off+(DK.ctx.currentTime-d.t0)*d.rate):d.off;
+const P_=t=>t.period||60/t.bpm;
+const firstBeat=t=>t.beat0!=null?((t.beat0%P_(t))+P_(t))%P_(t):0;
+async function getBuf(t){if(DK.bufs.has(t.id)){const b=DK.bufs.get(t.id);DK.bufs.delete(t.id);DK.bufs.set(t.id,b);return b}
+  let ab;if(API&&t.path)ab=await API.read(t.path);else{const f=files.get(t.id)||await idbGet(t.id);if(!f)return null;ab=await f.arrayBuffer()}
+  const buf=await audioGraph().decodeAudioData(ab);DK.bufs.set(t.id,buf);while(DK.bufs.size>3){const k=DK.bufs.keys().next().value;if(k===DK.A?.id||k===DK.B?.id)break;DK.bufs.delete(k)}return buf}
+function startDeck(d,when,offset){stopDeck(d);const s=DK.ctx.createBufferSource();s.buffer=d.buf;s.playbackRate.value=d.rate;s.connect(d.eq);
+  keepAwake(true);s.start(Math.max(when,DK.ctx.currentTime),Math.max(0,Math.min(offset,d.buf.duration-.01)));d.src=s;d.t0=Math.max(when,DK.ctx.currentTime);d.off=offset;d.playing=true;
+  s.onended=()=>{if(d.src===s&&d.playing&&posOf(d)>=d.buf.duration-.1){d.playing=false;d.off=d.buf.duration;deckUI()}}}
+function stopDeck(d){if(d&&d.src){const p=posOf(d);try{d.src.onended=null;d.src.stop()}catch(e){}d.src=null;d.off=p}if(d)d.playing=false}
+function resetCh(d){const n=DK.ctx.currentTime;[d.eq.gain,d.g.gain].forEach(p=>p.cancelScheduledValues(n));d.eq.gain.setValueAtTime(0,n);d.g.gain.setValueAtTime(1,n)}
+function nextPick(){const all=suggestions(),q=all.find(s=>s.t.id===S.nextId);if(q&&playable(q.t))return q;return all.find(s=>playable(s.t)&&Math.abs(s.bf.d)<=S.tol)||null}
+function deckUI(){const t=byId(DK.id),el=$('deck');el.hidden=!t;if(!t)return;const d=DK.A;
+  $('dkT').textContent=t.title+(t.artist?' · '+t.artist:'');const on=d&&d.playing;$('dkPlay').textContent=on?'❚❚':'▶';$('dkPlay').setAttribute('aria-label',on?'Pause':'Abspielen');
+  const dur=d&&d.buf?d.buf.duration:t.dur||0,c=posOf(d);$('dkTime').textContent=fmtT(c)+' / '+fmtT(dur);if(document.activeElement!==$('dkSeek')){$('dkSeek').max=Math.max(1,dur|0);$('dkSeek').value=c|0}
+  $('dkMix').checked=!!S.automix;$('dkAuto').checked=S.autoPlay!==false;$('dkLen').value=String(S.mixLen||32);$('dkNow').disabled=!(d&&d.buf)||DK.mixing||!!DK.plan;
+  const nx=nextPick(),box=$('dkNext');if(nx){box.hidden=false;$('dkNextT').textContent=`${nx.t.title}${nx.t.artist?' · '+nx.t.artist:''}`;$('dkNextI').textContent=`${nx.t.bpm.toFixed(1)} BPM · ${nx.t.key||'?'} · ${nx.hw} · passt ${Math.round(nx.sc*100)} %${S.nextId===nx.t.id?' · von dir gewählt':''}`}else{box.hidden=false;$('dkNextT').textContent='Kein passender Track mit Musikdatei';$('dkNextI').textContent='Lade mehr Tracks oder erhöhe die Tempo-Toleranz.'}
+  if(!(d&&d.buf)||DK.mixing||DK.plan)return;$('dkInfo').textContent=d.rate!==1?`Tempo angepasst: ${((d.rate-1)*100).toFixed(1)} %`:''}
+function deckMissing(t){DK.id=t.id;if(DK.ctx){stopDeck(DK.A);stopDeck(DK.B);DK.A.buf=null}deckUI();
+  $('dkPlay').disabled=true;const demo=String(t.id).startsWith('demo|');
+  $('dkInfo').innerHTML=demo?'<b>Beispiel-Tracks haben keinen Ton.</b> Lade eigene Musik unter „Deine Bibliothek“, um zu hören.':'<b>Kein Ton: Die Musikdatei ist auf diesem Gerät nicht gespeichert.</b> <button id="dkAdd" type="button" class="pri" style="min-height:36px">Datei hinzufügen</button> <span class="small">(Track oder ganzen Ordner wählen – danach nochmal „Spielen“)</span>'}
+const phaseBusy=new Set();
+async function ensurePhase(t){if(!t||t.beat0!=null||phaseBusy.has(t.id)||!playable(t))return;phaseBusy.add(t.id);
+  try{const ab=API&&t.path?await API.read(t.path):await (files.get(t.id)||await idbGet(t.id)).arrayBuffer();const ctx=new OfflineAudioContext(1,1,22050);const buf=await ctx.decodeAudioData(ab);
+    const sr=buf.sampleRate,len=Math.min(buf.length,Math.round(75*sr)),st=Math.max(0,Math.min(Math.round(buf.length*.28),buf.length-len));const mono=new Float32Array(len);
+    for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++)mono[i]+=d[st+i]/buf.numberOfChannels}
+    const fct=Math.max(1,Math.round(sr/11025)),a=await analyzeAsync(decimate(mono,fct),sr/fct);t.beat0=+(st/sr+a.phase).toFixed(4);t.period=+a.period.toFixed(6);save()}catch(e){}phaseBusy.delete(t.id)}
+function tick(){cancelAnimationFrame(DK.raf);const loop=()=>{deckUI();const d=DK.A,t=byId(DK.id);
+  if(S.automix&&d&&d.playing&&d.buf&&t&&!DK.mixing&&!DK.plan){const left=(d.buf.duration-posOf(d))/d.rate,need=((S.mixLen||32)+8)*P_(t)+3;if(left<need)prepareMix(false)}
+  if(d&&(d.playing||DK.mixing||DK.plan))DK.raf=requestAnimationFrame(loop)};loop()}
+async function deckLoad(id){const t=byId(id);if(!t)return false;if(!playable(t)){deckMissing(t);return false}
+  let ctx;try{ctx=audioGraph();if(ctx.state==='suspended')await ctx.resume()}catch(e){$('dkInfo').textContent='Audio wird von diesem Gerät nicht unterstützt.';return false}
+  cancelPlan();if(DK.mixing){DK.mixing=false}stopDeck(DK.A);stopDeck(DK.B);resetCh(DK.A);resetCh(DK.B);DK.id=id;$('dkPlay').disabled=false;$('dkInfo').textContent='Lade Track …';deckUI();
+  let buf;try{buf=await getBuf(t)}catch(e){buf=null}if(!buf){deckMissing(t);$('dkInfo').textContent='Diese Datei lässt sich nicht abspielen.';return false}
+  if(DK.id!==id)return false;const d=DK.A;d.buf=buf;d.id=id;d.rate=1;startDeck(d,ctx.currentTime+.05,0);if(S.nextId===id)S.nextId=null;$('dkInfo').textContent='';tick();ensurePhase(t);return true}
+function deckStop(){cancelPlan();if(DK.ctx){stopDeck(DK.A);stopDeck(DK.B)}DK.id=null;DK.mixing=false;deckUI()}
+function cancelPlan(){if(DK.plan){DK.plan.cancelled=true;if(DK.ctx){stopDeck(DK.B);resetCh(DK.B)}DK.plan=null}}
+function eqCurve(n,up){const a=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1);a[i]=up?Math.sin(x*Math.PI/2):Math.cos(x*Math.PI/2)}return a}
+async function prepareMix(now){if(DK.mixing||DK.plan||!DK.ctx)return;const A=DK.A,cur=byId(DK.id);if(!cur||!A.buf||!A.playing){if(now)$('dkInfo').textContent='Erst einen Track abspielen.';return}
+  const nx=nextPick();if(!nx){if(now)$('dkInfo').textContent='Kein passender Track mit Musikdatei für einen Übergang.';return}
+  const plan={cancelled:false,nx};DK.plan=plan;$('dkInfo').textContent=`Lade „${nx.t.title}“ für den Übergang …`;
+  let buf;try{buf=await getBuf(nx.t)}catch(e){buf=null}if(plan.cancelled)return;if(!buf){DK.plan=null;$('dkInfo').textContent='Nächster Track lässt sich nicht laden.';return}
+  const L=S.mixLen||32,Pout=P_(cur),ph=cur.beat0,pos=posOf(A),dur=A.buf.duration,lead=.35*A.rate;
+  let tS;const nextBeat=x=>ph!=null?ph+Math.ceil((x-ph)/Pout)*Pout:x;
+  if(now)tS=nextBeat(pos+lead);else{const lastOK=dur-L*Pout-1;if(ph!=null){const fb=((ph%Pout)+Pout)%Pout,k=Math.floor((lastOK-fb)/(32*Pout));tS=fb+k*32*Pout}else tS=lastOK;if(tS<pos+lead)tS=nextBeat(pos+lead)}
+  const Pin=P_(nx.t)*(nx.bf.r===2?2:nx.bf.r===.5?.5:1),r=Pin*A.rate/Pout,rate=Math.abs(r-1)<=.08?r:1;
+  const when=A.t0+(tS-A.off)/A.rate,B=DK.B;B.buf=buf;B.id=nx.t.id;B.rate=rate;
+  const n0=DK.ctx.currentTime;[B.g.gain,B.eq.gain].forEach(p=>p.cancelScheduledValues(n0));B.g.gain.setValueAtTime(0,n0);B.eq.gain.setValueAtTime(BASS_CUT,n0);
+  startDeck(B,when,firstBeat(nx.t));plan.when=when;if(window.__nt)window.__nt.last={tS,Pout,beat0:cur.beat0,inOff:firstBeat(nx.t),inBeat0:nx.t.beat0,Pin:P_(nx.t),rate};plan.L=L;plan.Bper=Pout/A.rate;
+  const half=L/2*plan.Bper,co=A,ci=B;
+  ci.g.gain.setValueCurveAtTime(eqCurve(64,true),when,half);ci.eq.gain.setValueAtTime(BASS_CUT,when+half-.001);ci.eq.gain.linearRampToValueAtTime(0,when+half+plan.Bper*.5);
+  co.eq.gain.setValueAtTime(0,when+half-.001);co.eq.gain.linearRampToValueAtTime(BASS_CUT,when+half+plan.Bper*.5);
+  co.g.gain.setValueAtTime(1,when+half+plan.Bper);co.g.gain.setValueCurveAtTime(eqCurve(64,false),when+half+plan.Bper,half-plan.Bper);
+  tick();const wait=()=>{if(plan.cancelled)return;const left=plan.when-DK.ctx.currentTime;
+    if(left>0){$('dkInfo').textContent=`Übergang zu „${nx.t.title}“ in ${Math.ceil(left/plan.Bper)} Schlägen`;requestAnimationFrame(wait);return}runMix(plan)};wait()}
+function runMix(plan){DK.plan=null;DK.mixing=true;const nx=plan.nx;play(nx.t.id,{fromDeck:true});
+  const L=plan.L,B=plan.Bper,half=L/2*B,end=plan.when+L*B;
+  const step=()=>{if(!DK.mixing)return;const el=DK.ctx.currentTime-plan.when,bar=Math.min(L/4,Math.floor(el/B/4)+1);
+    $('dkInfo').textContent=el<half-B*.5?`Übergang Takt ${bar}/${L/4}: „${nx.t.title}“ kommt rein – ohne Bass`:el<half+B*1.5?'Bass-Tausch! Alter Bass raus, neuer Bass rein':`Übergang Takt ${bar}/${L/4}: alter Track blendet aus`;
+    if(DK.ctx.currentTime<end)requestAnimationFrame(step);else{const old=DK.A;stopDeck(old);resetCh(old);DK.A=DK.B;DK.B=old;DK.mixing=false;DK.id=nx.t.id;if(S.nextId===nx.t.id)S.nextId=null;save();deckUI();ensurePhase(nx.t);tick()}};step()}
+$('dkPlay').onclick=async()=>{if(!DK.ctx||!DK.A||!DK.A.buf){if(DK.id)await deckLoad(DK.id);return}if(DK.ctx.state==='suspended')await DK.ctx.resume();
+  const d=DK.A;if(d.playing){cancelPlan();stopDeck(d)}else startDeck(d,DK.ctx.currentTime+.03,d.off>=d.buf.duration-.1?0:d.off);tick()};
+$('dkSeek').oninput=e=>{const d=DK.A;if(!d||!d.buf)return;cancelPlan();const was=d.playing;stopDeck(d);d.off=+e.target.value;if(was)startDeck(d,DK.ctx.currentTime+.03,d.off);deckUI()};
+$('dkVol').oninput=e=>{if(DK.master)DK.master.gain.value=+e.target.value};
+$('dkMix').onchange=e=>{S.automix=e.target.checked;if(!S.automix)cancelPlan();save();tick()};$('dkAuto').onchange=e=>{S.autoPlay=e.target.checked;save()};
+$('dkLen').onchange=e=>{S.mixLen=+e.target.value;cancelPlan();save()};$('dkNow').onclick=()=>prepareMix(true);
+$('dkNextBtn').onclick=()=>{$('sug').scrollIntoView({behavior:'smooth',block:'start'})};
+$('dkClose').onclick=deckStop;window.__nt={DK,byId};
+document.addEventListener('click',e=>{if(e.target.id==='dkAdd'){if(API)$('addF').click();else $('fIn').click()}});
+document.addEventListener('keydown',e=>{if(e.key==='p'||e.key==='P'){if(e.target.matches('input[type=text],input[type=search],input[type=number],textarea,select'))return;$('dkPlay').click()}});
+
+/* ---------- Mikrofon-Auswahl (z. B. USB-Mikrofon) ---------- */
+async function listMics(){if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices)return;
+  let devs=[];try{devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput')}catch(e){return}
+  const sel=$('micDev');$('micDevWrap').hidden=!devs.length||$('micBtn').hidden;
+  sel.innerHTML='<option value="">Standard-Mikrofon des Systems</option>'+devs.filter(d=>d.deviceId&&d.deviceId!=='default'&&d.deviceId!=='communications').map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label||'Eingang '+(i+1))}${/usb/i.test(d.label)?' (USB)':''}</option>`).join('');
+  sel.value=devs.some(d=>d.deviceId===S.micDev)?S.micDev:''}
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',listMics);
+
+/* ---------- Taktzähler: Prime-Beat > Tap > Tipp auf die 1 ---------- */
+let PB=null,TAPBPM=0;const taps=[];
+function beatPos(){const now=performance.now();
+  if(PB&&now-PB.at<1500){const b=PB.beat+(now-PB.at)/(60000/(PB.bpm||120));return{pos:((Math.floor(b)%32)+32)%32,src:'Prime 4'}}
+  const bpm=TAPBPM||beatBpm;if(!bpm)return null;const b=Math.floor((now-beatT0)/(60000/bpm));return{pos:((b%32)+32)%32,src:TAPBPM?'Tap':''}}
+(function tick(){const g=document.getElementById('grid'),bp=g&&beatPos();if(bp){const pos=bp.pos;
+  const cells=g.children;for(let i=0;i<32;i++)cells[i].className=(i%4===0?'one ':'')+(i===pos?'on':i<pos?'past':'');
+  const l=document.getElementById('beatLbl');if(l)l.textContent=`Takt ${Math.floor(pos/4)+1} · ${pos%4+1}`;
+  const sl=document.getElementById('beatSrc');if(sl)sl.textContent=bp.src==='Prime 4'?'läuft im Takt deines Prime 4':bp.src==='Tap'?'Tempo aus deinem Tap':''}
+  requestAnimationFrame(tick)})();
+function tap(){const now=performance.now();if(taps.length&&now-taps[taps.length-1]>2500)taps.length=0;taps.push(now);if(taps.length>8)taps.shift();
+  if(taps.length===1){beatT0=now;$('tapV').textContent='weiter tippen …';return}
+  const iv=(taps[taps.length-1]-taps[0])/(taps.length-1);let bpm=60000/iv;while(bpm<70)bpm*=2;while(bpm>200)bpm/=2;
+  TAPBPM=Math.round(bpm*10)/10;beatT0=taps[0];$('tapV').textContent=TAPBPM.toFixed(1)+' BPM';
+  if(!byId(S.cur)&&taps.length>=4){LIVE={bpm:TAPBPM,key:LIVE?.key||null,chroma:LIVE?.chroma||new Array(12).fill(0),tap:true};clearTimeout(tap.t);tap.t=setTimeout(render,300)}}
+
+/* ---------- Prime 4 ---------- */
+let ws=null;const norm=s=>String(s||'').toLowerCase().replace(/\(.*?\)|\[.*?\]/g,'').replace(/[^a-z0-9äöüß]+/g,' ').trim();
+let playDeck=null;
+function primeTrack(m){let t=S.tracks.find(x=>norm(x.title)===norm(m.title)&&(!m.artist||!x.artist||norm(x.artist)===norm(m.artist)))||S.tracks.find(x=>norm(x.title)===norm(m.title));
+  if(!t&&m.title){t={id:'prime|'+m.title+'|'+(m.artist||''),title:m.title,artist:m.artist||'',genre:m.genre||'',dur:Math.round(m.trackLength||0),bpm:m.bpm>40?Math.round(m.bpm*10)/10:120,key:parseKey(m.key)||null,src:'Prime 4',rms:null,flux:null,chroma:null};S.tracks.push(t);save()}
+  else if(t){if(m.key&&!String(t.src).includes('Tag')&&parseKey(m.key))t.key=parseKey(m.key);if(m.genre&&!t.genre)t.genre=m.genre}
+  return t}
+function handlePrime(m){if(!m)return;
+  if(m.type==='device'||m.type==='status'){const st=$('primeSt');
+    st.textContent=m.status==='fehler'?'Prime-4-Verbindung nicht möglich: '+String(m.name||''):m.status==='suche'?'Suche Prime 4 im Netzwerk … (LAN-Kabel, gleicher Router)':'Verbunden mit '+String(m.name||'Prime 4');
+    st.style.color=m.status==='verbunden'||m.type==='device'?'var(--ok)':'';return}
+  if(m.type==='beat'){const d=m.decks||[];const i=playDeck!=null&&d[playDeck]?playDeck:d.findIndex(x=>x&&x.bpm>0);
+    if(i>=0&&d[i])PB={beat:d[i].beat,bpm:d[i].bpm,at:performance.now()};return}
+  const t=primeTrack(m);if(!t)return;const dn=String(m.deck||'?').replace(/\D/g,''),deck='Deck '+dn;
+  if(m.type==='nowPlaying'){playDeck=dn?(+dn-1):null;if(t.id!==S.cur)play(t.id,{silent:true});$('deckInfo').textContent=`${deck} läuft: ${t.title}`}
+  if(m.type==='trackLoaded'&&t.id!==S.cur){const f=fitOf(t.id),el=$('deckInfo');
+    if(isUsed(t.id))el.innerHTML=`<b style="color:var(--acc)">${esc(deck)}: „${esc(t.title)}“ wurde schon gespielt!</b>`;
+    else if(f){coachId=t.id;const p=Math.round(f.sc*100);el.innerHTML=`${esc(deck)} geladen: <b>${esc(t.title)}</b> – passt <b class="num">${p} %</b> (${esc(f.hw)}). ${p>=75?'Starke Wahl.':p>=55?'Geht, achte auf einen kurzen Übergang.':'Eher riskant – schau dir die Vorschläge an.'}`}
+    render()}else render()}
+function togglePrime(){if(ws){ws.close();return}
+  const url=/^https?:$/.test(location.protocol)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?`ws://${location.host}`:'ws://localhost:8765';
+  try{ws=new WebSocket(url)}catch(e){primeFail();return}
+  $('primeSt').textContent='verbinde …';
+  ws.onopen=()=>{$('primeSt').textContent='Begleitprogramm verbunden – warte auf den Prime 4 …';$('primeBtn').textContent='Trennen'};
+  ws.onerror=()=>primeFail();
+  ws.onclose=()=>{ws=null;$('primeBtn').textContent='Mit Prime 4 verbinden';if(!$('primeSt').textContent.startsWith('Keine'))$('primeSt').textContent='nicht verbunden'};
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}if(m.type==='device')m.status='verbunden';handlePrime(m)}}
+
+/* ---------- Desktop-App ---------- */
+function initDesktop(){aiInitDesktop();setTimeout(listMics,300);if(!S.theme)document.documentElement.dataset.theme='dark';$('primeBtn').hidden=true;$('primeSt').textContent='Suche Prime 4 im Netzwerk …';
+  API.primeState().then(st=>handlePrime({type:'status',...st})).catch(()=>{});API.onPrime(handlePrime);
+  $('addF').textContent='Tracks hinzufügen';$('addD').textContent='Musikordner wählen'}
+
+/* ---------- Vorhören ---------- */
+const AU=new Audio();let auId=null,auStop=null;
+const canPre=t=>playable(t);
+async function preview(id){const t=byId(id);if(!t)return;clearTimeout(auStop);
+  if(auId===id){AU.pause();auId=null;render();return}
+  const u=await srcOf(t);if(!u)return;AU.src=u;
+  auId=id;AU.onloadedmetadata=()=>{try{AU.currentTime=(AU.duration||0)*.45}catch(e){}};
+  AU.play().catch(()=>{auId=null;$('prog').textContent='Vorhören nicht möglich – Datei nicht gefunden?';render()});
+  auStop=setTimeout(()=>{AU.pause();auId=null;render()},30000);render()}
+
+/* ---------- Set-Verlauf ---------- */
+function renderHist(){const el=$('histOut');if(!S.hist.length){el.innerHTML='<div class="empty">Noch nichts gespielt. Jeder Track, den du spielst, landet hier – mit Uhrzeit.</div>';return}
+  el.innerHTML=`<table class="stack"><thead><tr><th>#</th><th>Zeit</th><th>Track</th><th>BPM</th><th>Tonart</th></tr></thead><tbody>${S.hist.map((id,i)=>{const t=byId(id);if(!t)return'';const ts=S.histT[i]?new Date(S.histT[i]).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'}):'';
+    return`<tr><td class="num">${i+1}</td><td class="num">${ts}</td><td><b>${esc(t.title)}</b>${t.artist?` · <span class="mute">${esc(t.artist)}</span>`:''}</td><td class="num">${t.bpm.toFixed(1)}</td><td>${esc(t.key||'')}</td></tr>`}).join('')}</tbody></table>`}
+function drawCurve(){const box=$('curveBox'),svg=$('curve');const pts=S.hist.map(id=>byId(id)).filter(Boolean);
+  box.hidden=pts.length<2;$('curveLeg').hidden=pts.length<2;if(pts.length<2)return;const W=svg.clientWidth||600,H=svg.clientHeight||200,P=28;
+  const bs=pts.map(t=>t.bpm),lo=Math.min(...bs)-3,hi=Math.max(...bs)+3,x=i=>P+i*(W-2*P)/(pts.length-1);
+  const ye=e=>H-P-(e-1)/9*(H-2*P),yb=b=>H-P-(b-lo)/(hi-lo||1)*(H-2*P);
+  const line=(f,col)=>`<polyline fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round" points="${pts.map((t,i)=>x(i).toFixed(1)+','+f(t).toFixed(1)).join(' ')}"/>`+pts.map((t,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${f(t).toFixed(1)}" r="4" fill="${col}"/>`).join('');
+  svg.innerHTML=`<line x1="${P}" x2="${W-P}" y1="${H-P}" y2="${H-P}" stroke="var(--line)"/>`+line(t=>ye(EN[t.id]||5),'var(--acc)')+line(t=>yb(t.bpm),'var(--ok)')+
+    (W>520?`<text x="${P}" y="${H-8}" fill="var(--mute)" font-size="12">Track 1</text><text x="${W-P}" y="${H-8}" fill="var(--mute)" font-size="12" text-anchor="end">Track ${pts.length}</text><text x="${W-P}" y="16" fill="var(--mute)" font-size="12" text-anchor="end">${lo+3|0}–${hi-3|0} BPM</text>`:'')}
+const curveRO=new ResizeObserver(()=>drawCurve());
+const tracklist=()=>S.hist.map((id,i)=>{const t=byId(id);if(!t)return'';const ts=S.histT[i]?new Date(S.histT[i]).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'})+' ':'';return`${ts}${t.artist?t.artist+' - ':''}${t.title}`}).filter(Boolean).join('\n');
+async function copyText(txt,okEl,okMsg){try{if(API)await API.copy(txt);else await navigator.clipboard.writeText(txt);okEl.textContent=okMsg}catch(e){okEl.textContent='Kopieren nicht möglich'}}
+
+/* ---------- Sichern / Laden ---------- */
+function backupText(){return JSON.stringify({app:'naechster-track',v:1,tracks:S.tracks.map(({chroma,...r})=>({...r,chroma}))})}
+function applyBackup(txt){let d;try{d=JSON.parse(txt)}catch(e){return'Das ist keine gültige Sicherung.'}
+  if(!d||!Array.isArray(d.tracks))return'Das ist keine gültige Sicherung.';let n=0;
+  for(const t of d.tracks){if(!t||!t.id||typeof t.title!=='string'||!(t.bpm>0))continue;const o=byId(t.id);if(o){if(!o.path&&t.path)o.path=t.path;continue}
+    S.tracks.push({id:String(t.id),title:String(t.title),artist:String(t.artist||''),genre:String(t.genre||''),path:t.path||null,dur:+t.dur||0,bpm:+t.bpm,key:CAMS.includes(t.key)?t.key:null,src:String(t.src||'Sicherung'),rms:t.rms??null,flux:t.flux??null,chroma:Array.isArray(t.chroma)?t.chroma.map(Number):null});n++}
+  save();render();return`${n} Tracks übernommen.`}
+
+/* ---------- KI-DJ: Claude online (sample) oder Desktop (eigener API-Schlüssel) ---------- */
+let SAMPLE=null,aiBusy=false,AIKEY=false;
+if(!API&&window.claude&&window.claude.use)window.claude.use('sample').then(s=>{SAMPLE=s;$('aiBox').hidden=!s;aiUI()}).catch(()=>{});
+const listenLinks=x=>{const q=encodeURIComponent(`${x.artist} ${x.title}`);const src=typeof x.src==='string'&&/^https:\/\//.test(x.src)?`<a href="${esc(x.src)}" target="_blank" rel="noopener">Quelle</a> · `:'';
+  return`<div class="small" style="margin-top:4px">${src}Anhören: <a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">YouTube</a> · <a href="https://www.beatport.com/search?q=${q}" target="_blank" rel="noopener">Beatport</a> · <a href="https://open.spotify.com/search/${q}" target="_blank" rel="noopener">Spotify</a></div>`};
+const aiOK=()=>!!(SAMPLE||(API&&AIKEY));
+function aiUI(){$('aiKeyBox').hidden=!(API&&!AIKEY);$('aiWebWrap').hidden=!(API&&AIKEY);$('aiWeb').checked=!!S.aiWeb;$('aiTools').hidden=!aiOK();
+  $('aiKeyInfo').innerHTML=API&&AIKEY?`<button id="aiKeyChange" type="button" style="min-height:36px;font-size:14px">Schlüssel ändern</button>`:''}
+async function aiInitDesktop(){$('aiBox').hidden=false;try{const st=await API.aiStatus();AIKEY=!!st.hasKey;if(st.model)$('aiModel').value=st.model}catch(e){}aiUI()}
+function parseJSONish(t){t=String(t||'').trim();try{return JSON.parse(t)}catch(_){}
+  const m=t.match(/[\[{][\s\S]*[\]}]/);if(m){try{return JSON.parse(m[0])}catch(_){}}throw{message:'Antwort unlesbar'}}
+async function aiJSON(prompt){if(SAMPLE)return SAMPLE.json(prompt,{modelTier:'default'});
+  if(API&&AIKEY){const r=await API.aiAsk({system:'Du bist ein erfahrener DJ-Coach. Antworte ausschließlich mit gültigem JSON, ohne Text davor oder danach.',messages:[{role:'user',content:prompt}],maxTokens:1500});return parseJSONish(r.text)}
+  throw{code:'no_ai'}}
+async function aiText(messages,system){if(SAMPLE){const m=messages.map((x,i)=>i===0&&x.role==='user'?{role:'user',content:system+'\n\n'+x.content}:x);return(await SAMPLE(m,{cache:false,modelTier:'default'})).text}
+  if(API&&AIKEY)return(await API.aiAsk({system,messages,maxTokens:900})).text;throw{code:'no_ai'}}
+const aiErr=e=>e&&e.code==='not_granted'?'Claude wurde nicht erlaubt.':e&&e.code==='rate_limited'?'Gerade zu viele Anfragen – versuch es gleich nochmal.':e&&e.message&&/Schlüssel|Internet|Guthaben|Anthropic/.test(e.message)?e.message:'Das hat nicht geklappt – versuch es nochmal.';
+function setCtx(){const c=byId(S.cur),ref=reference(),played=S.hist.map(id=>byId(id)).filter(Boolean).slice(-12);
+  const planTxt={free:'frei',warmup:'Warm-up (Energie langsam steigern)',peak:'Peak-Time (hoch halten)',closing:'Closing (sanft runter)',journey:`ganzer Abend als Bogen über ${S.planLen||20} Tracks`}[S.plan||'free'];
+  return`Laufender Track: ${c?`"${c.title}" von ${c.artist||'unbekannt'}${c.genre?' ('+c.genre+')':''}, ${c.bpm.toFixed(1)} BPM, Camelot ${c.key||'?'}, Energie ${EN[c.id]}/10`:ref?`unbekannt, gehört: ${ref.bpm.toFixed(1)} BPM, Camelot ${ref.key||'?'}`:'noch keiner'}.
+Set bisher (${S.hist.length} Tracks): ${played.map(t=>`${t.artist?t.artist+' - ':''}${t.title} (${t.bpm.toFixed(0)} BPM, ${t.key||'?'}, E${EN[t.id]})`).join(' > ')||'leer'}.
+Set-Plan: ${planTxt}; gewünschte Energie-Richtung jetzt: ${{hold:'halten',up:'steigern',down:'senken'}[mode()]}. Bibliothek: ${S.tracks.length} Tracks, ${S.tracks.length-S.used.length} noch frei. Regel: jeder Track nur einmal pro Set.`}
+const candLines=c=>c.map((x,i)=>`[${i}] "${x.t.title}"${x.t.artist?' von '+x.t.artist:''}${x.t.genre?' ('+x.t.genre+')':''} | ${x.t.bpm.toFixed(1)} BPM | ${x.t.key||'?'} | Energie ${EN[x.t.id]} | Rechner: ${Math.round(x.sc*100)} % (${x.hw}, Tempo ${(-x.bf.d).toFixed(1)} %)`).join('\n');
+function aiStart(label){aiBusy=true;['aiBest','aiPlan','aiBtn'].forEach(id=>$(id).disabled=true);$('aiOut').innerHTML=`<div class="empty">${label}</div>`}
+function aiStop(){aiBusy=false;['aiBest','aiPlan','aiBtn'].forEach(id=>$(id).disabled=false)}
+const trackRow=(t,why,extra='')=>`<div class="s"><div class="k" style="background:${t.key?hue(t.key):'var(--line)'}">${esc(t.key||'?')}</div>
+  <div><div class="n">${esc(t.title)}${t.artist?` <span class="mute" style="font-weight:400">· ${esc(t.artist)}</span>`:''}</div><div class="why"><span class="num">${t.bpm.toFixed(1)} BPM</span> · Energie ${EN[t.id]}</div><div style="margin-top:4px">${esc(why)}</div>${extra}</div>
+  <div class="act"><div class="row" style="justify-content:flex-end"><button data-coach="${esc(t.id)}">Coach</button><button class="pri" data-play="${esc(t.id)}">Spielen</button></div></div></div>`;
+async function aiBest(){if(!aiOK()||aiBusy)return;const all=suggestions().slice(0,25);
+  if(!reference()){$('aiOut').innerHTML='<div class="empty">Wähle zuerst, welcher Track gerade läuft – dann sagt dir der KI-DJ, was am besten folgt.</div>';return}
+  if(!all.length){$('aiOut').innerHTML='<div class="empty">Keine freien Tracks mehr in deiner Bibliothek – probier „Neue Tracks entdecken“.</div>';return}
+  aiStart('Der KI-DJ hört sich dein Set an …');
+  const prompt=`Du bist ein erfahrener Club-DJ und coachst einen DJ, der noch lernt. ${setCtx()}
+Freie Kandidaten aus seiner Bibliothek (vorsortiert von einem Rechner nach Tempo, Tonart und Energie):
+${candLines(all)}
+Wähle den EINEN besten nächsten Track. Denk wie ein DJ: Flow des Sets, Energie-Plan, Stil, Abwechslung, nicht zu früh das Pulver verschießen. Du darfst vom Rechner abweichen, wenn es musikalisch besser ist.
+Antworte NUR mit JSON: {"pick":<Nummer>,"why":"2 Sätze auf Deutsch, warum dieser Track jetzt passt","tip":"1 konkreter Übergangs-Tipp auf Deutsch","alt":<Nummer einer guten Alternative>}`;
+  try{const r=await aiJSON(prompt);const p=all[+r.pick],a=all[+r.alt];if(!p)throw{message:'leer'};coachId=p.t.id;
+    $('aiOut').innerHTML=`<div class="note" style="margin:0"><b>KI-DJ empfiehlt:</b></div>`+trackRow(p.t,String(r.why||''),r.tip?`<div class="small" style="margin-top:6px"><b>Übergang:</b> ${esc(String(r.tip))}</div>`:'')+(a&&a!==p?`<div class="small mute">Alternative:</div>`+trackRow(a.t,'Auch gut, falls du etwas anderes willst.'):'');renderCoach(suggestions())}
+  catch(e){$('aiOut').innerHTML=`<div class="empty">${esc(aiErr(e))}</div>`}aiStop()}
+async function aiPlan(){if(!aiOK()||aiBusy)return;const all=suggestions().slice(0,40);
+  if(!reference()){$('aiOut').innerHTML='<div class="empty">Wähle zuerst, welcher Track gerade läuft – dann plant der KI-DJ die nächsten Tracks.</div>';return}
+  if(all.length<2){$('aiOut').innerHTML='<div class="empty">Zu wenige freie Tracks für einen Plan.</div>';return}
+  aiStart('Der KI-DJ plant die nächsten Tracks …');
+  const prompt=`Du bist ein erfahrener Club-DJ. ${setCtx()}
+Freie Tracks aus der Bibliothek:
+${candLines(all)}
+Plane die nächsten ${Math.min(5,all.length)} Tracks als kleine Reise: jeder Übergang muss vom VORHERIGEN Track aus gut mischbar sein (Tempo höchstens ±6 % Unterschied, Camelot gleich, ±1 oder A/B-Wechsel), Energie nach dem Set-Plan, jeder Track nur einmal.
+Antworte NUR mit JSON: {"idea":"1 Satz auf Deutsch: die Idee dieses Abschnitts","plan":[{"n":<Nummer>,"why":"kurz auf Deutsch"}]}`;
+  try{const r=await aiJSON(prompt);const seen=new Set(),steps=(r.plan||[]).map(x=>({c:all[+x.n],why:String(x.why||'')})).filter(x=>x.c&&!seen.has(x.c.t.id)&&seen.add(x.c.t.id));
+    if(!steps.length)throw{message:'leer'};
+    $('aiOut').innerHTML=`<div class="note" style="margin:0"><b>Plan:</b> ${esc(String(r.idea||''))}</div>`+steps.map((x,i)=>trackRow(x.c.t,`${i+1}. ${x.why}`)).join('')}
+  catch(e){$('aiOut').innerHTML=`<div class="empty">${esc(aiErr(e))}</div>`}aiStop()}
+const CHAT=[];
+function renderChat(){$('chatLog').innerHTML=CHAT.map(m=>`<div style="justify-self:${m.role==='user'?'end':'start'};max-width:92%;padding:10px 14px;border-radius:14px;background:${m.role==='user'?'var(--acc)':'var(--bg)'};color:${m.role==='user'?'#fff':'var(--ink)'};border:1px solid var(--line)">${esc(m.content).replace(/\n/g,'<br>')}</div>`).join('')}
+async function chatSend(q){q=q.trim();if(!q||!aiOK()||aiBusy)return;CHAT.push({role:'user',content:q});CHAT.push({role:'assistant',content:'…'});renderChat();aiBusy=true;$('chatSend').disabled=true;
+  const sys=`Du bist der KI-DJ in der App „Nächster Track“: ein erfahrener, freundlicher DJ-Coach für jemanden, der auflegen lernt (Gerät: Denon Prime 4). Antworte auf Deutsch, kurz und praktisch (höchstens 120 Wörter), mit konkreten Schritten. Kontext:\n${setCtx()}`;
+  try{const t=await aiText(CHAT.slice(0,-1).slice(-10),sys);CHAT[CHAT.length-1].content=String(t||'').trim()||'Keine Antwort erhalten.'}
+  catch(e){CHAT[CHAT.length-1].content=aiErr(e)}aiBusy=false;$('chatSend').disabled=false;renderChat()}
+$('aiBest').onclick=aiBest;$('aiPlan').onclick=aiPlan;
+$('chatForm').onsubmit=e=>{e.preventDefault();const v=$('chatIn').value;$('chatIn').value='';chatSend(v)};
+$('aiKeySave').onclick=async()=>{const k=$('aiKey').value.trim(),msg=$('aiKeyMsg');if(!/^sk-ant-/.test(k)){msg.textContent='Das sieht nicht wie ein Anthropic-Schlüssel aus (beginnt mit sk-ant-).';return}
+  msg.textContent='Prüfe den Schlüssel …';try{await API.aiSetKey(k,$('aiModel').value);$('aiKey').value='';AIKEY=true;msg.textContent='';aiUI()}catch(e){msg.textContent=aiErr(e)}};
+document.addEventListener('click',async e=>{if(e.target.id==='aiKeyChange'){try{await API.aiClearKey()}catch(_){}AIKEY=false;aiUI()}});
+let LASTAI=[];
+function renderWish(){const w=S.wish||[];$('wishBox').hidden=!w.length;$('wishOut').innerHTML=w.map((x,i)=>`<li>${esc(x.artist)} – ${esc(x.title)} <button data-unwish="${i}" aria-label="Entfernen" style="min-height:30px;padding:0 8px">×</button></li>`).join('')}
+async function aiTips(){if(!aiOK()||aiBusy)return;const ref=reference(),c=byId(S.cur),out=$('aiOut');
+  const genre=$('aiGenre').value,mix=$('aiMix').checked;S.aiGenre=genre;S.aiMix=mix;save();
+  if(!ref&&!genre){out.innerHTML='<div class="empty">Wähle einen Musikstil oder den Track, der gerade läuft – dann sucht Claude passende Tracks dazu.</div>';return}
+  aiStart('Claude sucht passende neue Tracks …');
+  const played=S.hist.map(id=>byId(id)).filter(Boolean).slice(-15).map(t=>`${t.artist} - ${t.title}`);
+  const lib=S.tracks.slice(0,200).map(t=>`${t.artist} - ${t.title}`);
+  const dir={hold:'Energie halten',up:'Energie steigern',down:'Energie etwas senken'}[mode()];
+  const style=genre?`Musikstil: ${genre}${mix?' (benachbarte, gut mischbare Stile sind auch okay)':' – bleib streng in diesem Stil'}.`:`Musikstil: bestimme ihn aus dem laufenden Track und bleib darin${mix?' (benachbarte Stile sind okay)':''}.`;
+  const now=ref?`Gerade läuft: ${c?`"${c.title}" von ${c.artist||'unbekannt'}`:'ein unbekannter Track'}, ${ref.bpm.toFixed(1)} BPM, Tonart ${ref.key||'unbekannt'} (Camelot${ref.key?', '+camName(ref.key):''}).`:'Das Set beginnt gerade, es läuft noch nichts – schlage gute Opener vor.';
+  const prompt=`Du bist ein erfahrener DJ, der jeden Musikstil kennt. ${now} ${style} Ziel: ${dir}.
+Bisher im Set gespielt: ${played.join('; ')||'nichts'}.
+Schlage 6 ECHTE, existierende Tracks mit Künstler vor (keine erfundenen, bekannte und auch Geheimtipps gemischt), die als nächster Track gut passen${ref?': Tempo innerhalb ±6 % (oder halbes/doppeltes Tempo, wenn im Stil üblich), harmonisch kompatibel (gleiche Camelot-Tonart, ±1 oder A/B-Wechsel)':''}. Keine Tracks aus dem bisherigen Set${(S.wish||[]).length?' und nicht diese, die schon auf der Merkliste stehen: '+S.wish.slice(-20).map(x=>x.artist+' - '+x.title).join('; '):''}. Wenn du bei BPM oder Tonart unsicher bist, gib deine beste Schätzung an.
+Antworte NUR mit JSON: [{"artist":"...","title":"...","bpm":128,"key":"8A","why":"kurzer Grund auf Deutsch, max 15 Wörter"}]`;
+  let SRC=[];
+  try{let r;if(API&&AIKEY&&S.aiWeb){$('aiOut').innerHTML='<div class="empty">Claude sucht online nach passenden Tracks und prüft BPM und Tonart … (dauert etwa 20–40 Sekunden)</div>';
+      const a=await API.aiAsk({web:true,maxTokens:3000,system:'Du bist ein erfahrener DJ. Nutze die Websuche (z. B. Beatport, Tunebat, SongBPM, Discogs, aktuelle Charts), um echte, aktuelle Tracks zu finden und BPM und Tonart zu prüfen. Gib am Ende ausschließlich das JSON-Array aus.',messages:[{role:'user',content:prompt+'\nSuche online, bevorzugt Releases der letzten 2 Jahre, und prüfe BPM/Tonart. Füge jedem Eintrag "src" hinzu (URL der Quelle, falls vorhanden).'}]});
+      SRC=a.sources||[];r=parseJSONish(a.text)}else r=await aiJSON(prompt);
+    const list=Array.isArray(r)?r:(r&&r.tracks)||[];
+    if(!list.length)throw{message:'leer'};
+    LASTAI=list.slice(0,6).filter(x=>x&&typeof x.title==='string'&&typeof x.artist==='string');
+    out.innerHTML=LASTAI.map((x,i)=>{const k=parseKey(x.key),hw=ref?harm(ref.key,k)[1]:(k?camName(k):''),b=+x.bpm||0;
+      const own=S.tracks.find(t=>norm(t.title)===norm(x.title));
+      return`<div class="s"><div class="k" style="background:${k?hue(k):'var(--line)'}">${esc(k||'?')}</div>
+      <div><div class="n">${esc(x.title)} <span class="mute" style="font-weight:400">· ${esc(x.artist)}</span></div>
+      <div class="why">${b?`<span class="num">~${b} BPM</span> · `:''}${esc(hw)} · ${esc(x.why||'')}</div>${listenLinks(x)}</div>
+      <div class="act">${own&&!isUsed(own.id)?`<button class="pri" data-play="${esc(own.id)}">In deiner Bibliothek – Spielen</button>`:own?'<span class="small mute">schon gespielt</span>':(S.wish||[]).some(w=>norm(w.title)===norm(x.title))?'<span class="small mute">auf der Merkliste ✓</span>':`<button data-wish="${i}">Merken</button>`}</div></div>`}).join('')+(SRC.length?`<div class="small mute">Quellen: ${SRC.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`).join(' · ')}</div>`:'')}
+  catch(e){out.innerHTML=`<div class="empty">${esc(aiErr(e))}</div>`}
+  aiStop()}
+$('aiBtn').onclick=aiTips;
+$('aiAuto').onchange=e=>{S.aiAuto=e.target.checked;save()};$('aiWeb').onchange=e=>{S.aiWeb=e.target.checked;save()};$('aiGenre').onchange=e=>{S.aiGenre=e.target.value;save()};$('aiMix').onchange=e=>{S.aiMix=e.target.checked;save()};
+$('wishCopy').onclick=e=>copyText((S.wish||[]).map(x=>`${x.artist} - ${x.title}`).join('\n'),e.currentTarget,'Kopiert ✓');
+$('wishClear').onclick=e=>twice(e.currentTarget,'Leeren',()=>{S.wish=[];save();renderWish()});
+document.addEventListener('click',e=>{const d=e.target.dataset||{};
+  if(d.wish!=null&&LASTAI[+d.wish]){const x=LASTAI[+d.wish];S.wish=S.wish||[];S.wish.push({artist:String(x.artist).slice(0,120),title:String(x.title).slice(0,160)});save();renderWish();e.target.outerHTML='<span class="small mute">auf der Merkliste ✓</span>'}
+  if(d.unwish!=null){S.wish.splice(+d.unwish,1);save();renderWish()}});
+function primeFail(){$('primeSt').textContent='Keine Verbindung. Läuft das Begleitprogramm (prime4-bridge) auf diesem Laptop? Im Claude-Fenster selbst ist die Verbindung gesperrt.';try{ws&&ws.close()}catch(_){}}
+function renderLib(){const q=$('q').value.trim().toLowerCase(),w=$('libWrap');
+  if(!S.tracks.length){w.innerHTML='<div class="empty">Noch keine Tracks. Tippe auf „Dateien hinzufügen“ oder wähle deinen ganzen Musikordner. MP3, WAV, FLAC, M4A und OGG werden gelesen.</div>';return}
+  const rows=S.tracks.filter(t=>!q||(t.title+' '+t.artist+' '+t.key+' '+camName(t.key)).toLowerCase().includes(q))
+    .sort((a,b)=>isUsed(a.id)-isUsed(b.id)||a.bpm-b.bpm);
+  w.innerHTML=`<table class="stack"><thead><tr><th>Titel</th><th>BPM</th><th>Tonart</th><th>Energie</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(t=>{const id=esc(t.id),us=isUsed(t.id);
+    return`<tr class="${us?'used':''}"><td><b>${esc(t.title)}</b>${t.artist?`<br><span class="mute small">${esc(t.artist)}</span>`:''}<br><span class="tg">${playable(t)?'<span style="color:var(--ok)">♪ abspielbar</span> · ':String(t.id).startsWith('demo|')?'':'<span style="color:var(--acc)">Datei nicht auf diesem Gerät</span> · '}${t.genre?esc(t.genre)+' · ':''}BPM/Tonart: ${esc(t.src)}</span></td>
+    <td><span class="num">${t.bpm.toFixed(1)}</span> <button data-half="${id}" aria-label="Tempo halbieren">½</button> <button data-dbl="${id}" aria-label="Tempo verdoppeln">×2</button></td>
+    <td><select data-key="${id}" aria-label="Tonart">${CAMS.map(k=>`<option value="${k}"${k===t.key?' selected':''}>${k} · ${camName(k)}</option>`).join('')}</select></td>
+    <td class="num">${EN[t.id]} / 10</td>
+    <td>${t.id===S.cur?'<b style="color:var(--acc)">läuft</b>':us?'gespielt':'frei'}</td>
+    <td>${us?`<button data-free="${id}">Wieder frei</button>`:`<button data-play="${id}">Spielen</button>`}</td></tr>`}).join('')}</tbody></table>`}
+function drawWheel(){const svg=$('wheel'),c=byId(S.cur),key=c?c.key:LIVE?.key,cx=200,cy=200;
+  const P=(r,a)=>[cx+r*Math.sin(a*Math.PI/180),cy-r*Math.cos(a*Math.PI/180)].map(v=>v.toFixed(1)).join(' ');
+  const cnt={};S.tracks.forEach(t=>{if(!isUsed(t.id)&&t.key)cnt[t.key]=(cnt[t.key]||0)+1});
+  let out='';for(let n=1;n<=12;n++)for(const L of['B','A']){const k=n+L,[r0,r1]=L==='B'?[128,192]:[64,126],a0=n*30-14,a1=n*30+14,hm=key?harm(key,k)[0]:1;
+    const op=!key?.9:k===key?1:hm>=.5?.95:.25;
+    out+=`<path d="M${P(r1,a0)} A${r1} ${r1} 0 0 1 ${P(r1,a1)} L${P(r0,a1)} A${r0} ${r0} 0 0 0 ${P(r0,a0)}Z" fill="${hue(k)}" opacity="${op}" ${k===key?'stroke="var(--ink)" stroke-width="4"':''}/>`;
+    const rm=(r0+r1)/2,[x,y]=P(rm,n*30).split(' ');out+=`<text x="${x}" y="${+y-7}" opacity="${op<.5?.5:1}">${k}</text><text class="c" x="${x}" y="${+y+9}" opacity="${op<.5?.5:1}">${cnt[k]||0}</text>`}
+  out+=`<circle cx="200" cy="200" r="58" fill="var(--panel)"/><text x="200" y="192" style="fill:var(--ink);font-size:22px;font-weight:800">${key?esc(key):'–'}</text><text x="200" y="216" style="fill:var(--mute);font-size:12px">${key?esc(camName(key)):'keine Tonart'}</text>`;
+  svg.innerHTML=out}
+
+
+/* ---------- Meine Sets: speichern, ansehen, fortsetzen ---------- */
+const FRESH_MS=3*3600*1000;
+const snapSet=()=>S.hist.map((id,i)=>{const t=byId(id);return t?{id,title:t.title,artist:t.artist||'',bpm:t.bpm,key:t.key||'',t:S.histT[i]||0}:null}).filter(Boolean);
+const setStamp=ts=>new Date(ts).toLocaleString('de-CH',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function storeSet(name,auto){const tr=snapSet();if(!tr.length)return null;S.sets=S.sets||[];const first=tr[0].t;
+  const ex=S.sets.find(x=>x.first===first&&first);if(ex){ex.tracks=tr;ex.at=Date.now();if(!auto){ex.name=String(name).slice(0,80);ex.auto=false}return ex}
+  const st={id:'s'+Date.now().toString(36),name:String(name).slice(0,80),at:Date.now(),first,auto:!!auto,tracks:tr};S.sets.unshift(st);
+  const autos=S.sets.filter(x=>x.auto);if(autos.length>5)S.sets=S.sets.filter(x=>!x.auto||autos.slice(0,5).includes(x));return st}
+function clearSet(){S.used=[];S.hist=[];S.histT=[];S.cur=null;S.nextId=null;Q.ref=null;coachId=null;if(typeof deckStop==='function'&&DK.id)deckStop()}
+function freshStart(){const last=S.histT.length?Math.max(...S.histT):0;if(!S.hist.length&&!S.cur)return false;if(last&&Date.now()-last<FRESH_MS)return false;
+  if(S.hist.length>=1)storeSet('Set vom '+setStamp(S.histT[0]||last||Date.now())+' (automatisch)',true);clearSet();S.stAt=Date.now();save();return true}
+function renderSets(){const el=$('setsOut'),L=S.sets||[];
+  if(!L.length){el.innerHTML='<div class="empty">Noch keine Sets gespeichert. Tippe im Set-Verlauf auf „Set speichern“.</div>';return}
+  el.innerHTML=L.map(x=>`<details class="card" style="margin-bottom:10px;padding:12px 16px"><summary style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline"><b>${esc(x.name)}</b><span class="small mute">${esc(setStamp(x.at))} · ${x.tracks.length} Tracks${x.auto?' · automatisch gesichert':''}</span></summary>
+    <ol style="margin:10px 0;padding-left:22px">${x.tracks.map(t=>`<li>${esc(t.artist?t.artist+' – ':'')}${esc(t.title)} <span class="small mute num">${(+t.bpm||0).toFixed(1)} BPM · ${esc(t.key)}</span></li>`).join('')}</ol>
+    <div class="row"><button data-setcopy="${esc(x.id)}" type="button">Tracklist kopieren</button><button data-setresume="${esc(x.id)}" type="button">Weiterspielen</button><button data-setren="${esc(x.id)}" type="button">Umbenennen</button><button data-setdel="${esc(x.id)}" type="button">Löschen</button></div></details>`).join('')}
+$('saveSetBtn').onclick=()=>{if(!S.hist.length){$('setMsg').textContent='Das Set ist noch leer – spiel zuerst ein paar Tracks.';return}$('saveSetForm').hidden=false;$('setName').value='Set vom '+setStamp(S.histT[0]||Date.now());$('setName').select()};
+$('saveSetCancel').onclick=()=>{$('saveSetForm').hidden=true};
+$('saveSetForm').onsubmit=e=>{e.preventDefault();const st=storeSet($('setName').value.trim()||('Set vom '+setStamp(Date.now())),false);$('saveSetForm').hidden=true;
+  $('setMsg').textContent=st?`Gespeichert unter „Meine Sets“: ${st.name}`:'Nichts zu speichern.';save();render()};
+$('newSetBtn').onclick=e=>twice(e.currentTarget,'Neues Set',()=>{if(S.hist.length&&!(S.sets||[]).some(x=>x.first===S.histT[0]))storeSet('Set vom '+setStamp(S.histT[0]||Date.now())+' (automatisch)',true);clearSet();$('setMsg').textContent='Neues Set gestartet. Das vorherige liegt unter „Meine Sets“.';save();render()});
+document.addEventListener('click',e=>{const d=e.target.dataset||{};const find=id=>(S.sets||[]).find(x=>x.id===id);
+  if(d.setcopy){const x=find(d.setcopy);if(x)copyText(x.tracks.map(t=>`${t.t?new Date(t.t).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'})+' ':''}${t.artist?t.artist+' - ':''}${t.title}`).join('\n'),e.target,'Kopiert ✓')}
+  if(d.setdel){const b=e.target;if(b.dataset.arm){S.sets=S.sets.filter(x=>x.id!==d.setdel);save();render()}else{b.dataset.arm=1;b.textContent='Sicher? Nochmal tippen';setTimeout(()=>{if(b.isConnected){b.textContent='Löschen';delete b.dataset.arm}},3000)}}
+  if(d.setren){const x=find(d.setren);if(!x)return;const sum=e.target.closest('details').querySelector('summary b');const inp=document.createElement('input');inp.value=x.name;inp.maxLength=80;inp.style.cssText='min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:0 8px';sum.replaceWith(inp);inp.focus();
+    const done=()=>{x.name=inp.value.trim()||x.name;x.auto=false;save();render()};inp.onkeydown=k=>{if(k.key==='Enter'){k.preventDefault();done()}};inp.onblur=done}
+  if(d.setresume){const x=find(d.setresume);if(!x)return;const b=e.target;if(S.hist.length&&!b.dataset.arm){b.dataset.arm=1;b.textContent='Aktuelles Set ersetzen? Nochmal tippen';setTimeout(()=>{if(b.isConnected){b.textContent='Weiterspielen';delete b.dataset.arm}},3000);return}
+    if(S.hist.length&&!(S.sets||[]).some(z=>z.first===S.histT[0]))storeSet('Set vom '+setStamp(S.histT[0]||Date.now())+' (automatisch)',true);
+    clearSet();for(const t of x.tracks){if(byId(t.id)){S.hist.push(t.id);S.histT.push(t.t||Date.now());if(!S.used.includes(t.id))S.used.push(t.id)}}S.cur=S.hist[S.hist.length-1]||null;
+    $('setMsg').textContent=`„${x.name}“ wird fortgesetzt – ${S.hist.length} Tracks gelten als gespielt.`;save();render();window.scrollTo({top:0,behavior:'smooth'})}});
+/* ---------- Abgleich zwischen deinen Geräten (nur online in Claude) ---------- */
+let clearedAt=0,DB=null,UID=null,cloudReady=false,cloudBusy=false,cloudAgain=false;const sent=new Map();let sentState='';
+const tKey=id=>{let a=2166136261,b=5381;for(const ch of String(id)){const c=ch.codePointAt(0);a=Math.imul(a^c,16777619);b=(Math.imul(b,33)+c)|0}return't'+(a>>>0).toString(36)+(b>>>0).toString(36)};
+const stateSig=()=>JSON.stringify([S.used,S.hist,S.histT,S.cur,S.wish||[],S.sets||[]]);
+function cloudSay(t){const el=$('cloudSt');if(el)el.textContent=t}
+async function cloudInit(){if(API||!window.claude||!window.claude.use)return;
+  try{const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);if(!db||!user)return;
+    const id=await user.id();if(!id)return;DB=db;UID=id}catch(e){return}
+  cloudSay('Abgleich mit deinen anderen Geräten …');
+  const base=DB.doc('data/users/'+UID+'/lib'),tracks=base.collection('tracks'),st=DB.doc('data/users/'+UID+'/state');
+  let gotT=false,gotS=false;const timer=setTimeout(()=>{if(!cloudReady)cloudSay('Abgleich gerade nicht erreichbar – deine Daten bleiben auf diesem Gerät.')},10000);
+  const ready=()=>{if(gotT&&gotS&&!cloudReady){cloudReady=true;clearTimeout(timer);cloudSay('Mit deinen anderen Geräten abgeglichen ✓');cloudPush()}};
+  tracks.onSnapshot(q=>{let changed=false;
+    for(const d of q.docs){const t=d.data();if(!t||!t.id||typeof t.title!=='string'||!(t.bpm>0))continue;sent.set(d.id,JSON.stringify(t));
+      const o=byId(t.id);if(!o){if(Date.now()-clearedAt<60000)continue;S.tracks.push({...t,path:null,chroma:Array.isArray(t.chroma)?[...t.chroma]:null});changed=true}
+      else{const lt=JSON.stringify(cloudTrack(o));if(lt!==JSON.stringify(t)&&(t.ed||0)>(o.ed||0)){Object.assign(o,{bpm:t.bpm,key:t.key,genre:t.genre,ed:t.ed});changed=true}}}
+    if(!q.metadata.fromCache){gotT=true;ready()}if(changed){saveLocal();render()}},()=>cloudSay('Abgleich nicht möglich – deine Daten bleiben auf diesem Gerät.'));
+  st.onSnapshot(d=>{if(d.exists){const r=d.data();if((r.at||0)>(S.stAt||0)&&Array.isArray(r.used)&&Array.isArray(r.hist)){
+      S.used=[...r.used];S.hist=[...r.hist];S.histT=Array.isArray(r.histT)?[...r.histT]:[];S.cur=r.cur||null;S.wish=Array.isArray(r.wish)?r.wish.map(x=>({artist:String(x.artist||''),title:String(x.title||'')})):S.wish;S.sets=Array.isArray(r.sets)?r.sets.filter(x=>x&&Array.isArray(x.tracks)).map(x=>({id:String(x.id),name:String(x.name||'Set'),at:+x.at||0,first:+x.first||0,auto:!!x.auto,tracks:x.tracks.map(t=>({id:String(t.id),title:String(t.title||''),artist:String(t.artist||''),bpm:+t.bpm||0,key:String(t.key||''),t:+t.t||0}))})):(S.sets||[]);S.stAt=r.at;sentState=stateSig();if(freshStart()){}saveLocal();render()}}
+    if(!d.metadata.fromCache){gotS=true;ready()}},()=>{});}
+const cloudTrack=t=>({id:t.id,title:t.title,artist:t.artist||'',genre:t.genre||'',dur:t.dur||0,bpm:t.bpm,key:t.key||null,src:t.src||'',rms:t.rms??null,flux:t.flux??null,chroma:t.chroma||null,ed:t.ed||0});
+let cloudTimer=null;function cloudSoon(){if(!DB)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudPush,2500)}
+async function cloudPush(){if(!DB||!cloudReady)return;if(cloudBusy){cloudAgain=true;return}cloudBusy=true;
+  try{const base=DB.doc('data/users/'+UID+'/lib').collection('tracks');const keep=new Set();
+    for(const t of S.tracks){if(String(t.id).startsWith('demo|'))continue;const k=tKey(t.id),body=cloudTrack(t),js=JSON.stringify(body);keep.add(k);if(sent.get(k)!==js){await base.doc(k).set(body);sent.set(k,js)}}
+    for(const k of [...sent.keys()])if(!keep.has(k)&&S.tracks.length===0){await base.doc(k).delete();sent.delete(k)}
+    const sig=stateSig();if(sig!==sentState){await DB.doc('data/users/'+UID+'/state').set({used:S.used,hist:S.hist,histT:S.histT,cur:S.cur,wish:S.wish||[],sets:(S.sets||[]).slice(0,60),at:S.stAt||Date.now()});sentState=sig}
+    cloudSay('Mit deinen anderen Geräten abgeglichen ✓')}
+  catch(e){cloudSay(e&&e.code==='quota_exceeded'?'Abgleich voll – Bibliothek zu groß für den Abgleich.':'Abgleich gerade nicht möglich – versuche es später erneut.')}
+  cloudBusy=false;if(cloudAgain){cloudAgain=false;cloudSoon()}}
+
+/* ---------- Als App installieren (Claude-Desktop-App) ---------- */
+async function installInit(){if(API||!window.claude||!window.claude.use)return;let d=null;try{d=await window.claude.use('desktop')}catch(e){}
+  if(!d){if(!/iPhone|iPad|Android/i.test(navigator.userAgent))$('instHint').hidden=false;return}
+  if(d.app&&d.app.dock){try{const r=await fetch('app-icon.png');if(r.ok){const b=await r.blob();const u=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(b)});if(b.size<256000)d.app.dock.setIcon(u).catch(()=>{})}}catch(e){}}
+  if(false&&d.app&&d.app.dock){try{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#15161c';g.beginPath();g.roundRect(18,18,220,220,48);g.fill();
+    for(let n=0;n<12;n++)for(const [r0,r1,l] of [[66,92,62],[44,64,72]]){g.fillStyle=`hsl(${(n*30+120)%360} 70% ${l}%)`;g.beginPath();const a0=(n*30-13.5-90)*Math.PI/180,a1=(n*30+13.5-90)*Math.PI/180;g.arc(128,128,r1,a0,a1);g.arc(128,128,r0,a1,a0,true);g.fill()}
+    g.fillStyle='#ff5a1f';g.beginPath();g.moveTo(116,108);g.lineTo(146,128);g.lineTo(116,148);g.fill();d.app.dock.setIcon(c.toDataURL('image/png')).catch(()=>{})}catch(e){}}
+  const b=$('instBtn'),hint=$('instHint');if(d.fs||d.window&&d.permissions){b.hidden=true;return}
+  const offer=s=>{if(s==='opened'||s==='cancelled')return true;const open=s==='installed'&&d.install.open;
+    if(open||s==='available'){b.hidden=false;hint.hidden=true;b.textContent=open?'App öffnen':'Als App installieren';b.onclick=()=>d.install[open?'open':'request']().then(offer).catch(()=>{});return true}
+    b.hidden=true;return false};
+  for(let i=0;i<10;i++){const st=await d.install?.state?.().catch(()=>'unavailable');if(offer(st))return;if(i===0&&st==='unavailable'&&!d.install)break;await new Promise(r=>setTimeout(r,3000))}
+  hint.hidden=/iPhone|iPad|Android/i.test(navigator.userAgent)}
+
+/* ---------- Demo mit erfundenen Beispiel-Tracks ---------- */
+const DEMO=[['Sonnenaufgang','Deep House',120,'8A',3],['Tiefblau','Deep House',121,'9A',3],['Warme Nacht','Deep House',122,'8B',4],['Strandbar','Deep House',122,'9B',4],
+ ['Groove Fabrik','Tech House',124,'10A',5],['Neonlicht','Tech House',125,'9A',6],['Kellerclub','Tech House',125,'11A',6],['Basslinie','Tech House',126,'10A',7],
+ ['Funkenflug','Tech House',126,'10B',7],['Mitternacht','Techno',128,'11A',8],['Stahlwerk','Techno',129,'12A',8],['Lichtgewitter','Techno',130,'11B',9],
+ ['Hochspannung','Techno',131,'12A',9],['Herzschlag','Techno',132,'1A',10],['Abendrot','Melodic House',123,'8A',5],['Nachklang','Melodic House',121,'7A',2]];
+function loadDemo(){const RM={2:-24,3:-21,4:-18,5:-15,6:-12,7:-10,8:-8,9:-6,10:-4};
+  for(const [title,genre,bpm,key,e] of DEMO){const id='demo|'+title;if(byId(id))continue;
+    S.tracks.push({id,title,artist:'Beispiel',genre,dur:330+((bpm*7)%90),bpm,key,src:'Demo',rms:RM[e]??-10,flux:e,chroma:null})}
+  S.used=S.used.filter(u=>byId(u));save();play('demo|Sonnenaufgang');window.scrollTo({top:0,behavior:'smooth'})}
+function endDemo(){const isD=id=>String(id).startsWith('demo|');S.tracks=S.tracks.filter(t=>!isD(t.id));S.used=S.used.filter(u=>!isD(u));
+  S.histT=S.histT.filter((_,i)=>!isD(S.hist[i]));S.hist=S.hist.filter(u=>!isD(u));if(S.cur&&isD(S.cur))S.cur=null;S.quiz=false;save();render()}
+$('demoBtn').onclick=loadDemo;$('demoEnd').onclick=endDemo;
+
+/* ---------- Events ---------- */
+$('addF').onclick=async()=>{if(!API)return $('fIn').click();const l=await API.pickFiles();if(l&&l.length)enqueue(l.map(pathSrc))};
+$('addD').onclick=async()=>{if(!API)return $('dIn').click();const d=await API.pickFolder();if(!d)return;if(!S.folders.includes(d))S.folders.push(d);save();render();scanFolders()};
+$('tapBtn').onclick=tap;document.addEventListener('keydown',e=>{if(e.target.matches('input[type=text],input[type=search],input[type=number],input:not([type]),textarea,select')||e.metaKey||e.ctrlKey)return;if(e.key==='t'||e.key==='T')tap()});
+$('copyList').onclick=e=>copyText(tracklist()||'(noch leer)',e.currentTarget,'Kopiert ✓');
+$('bkOut').onclick=async e=>{const b=e.currentTarget;if(API){const ok=await API.exportBackup(backupText());if(ok)$('prog').textContent='Bibliothek gesichert.'}else copyText(backupText(),$('prog'),'Sicherung kopiert – füge sie auf dem anderen Gerät unter „Sicherung laden“ ein.')};
+$('bkIn').onclick=async()=>{if(API){const t=await API.importBackup();if(t)$('prog').textContent=applyBackup(t)}else{$('bkBox').hidden=!$('bkBox').hidden;$('bkTxt').focus()}};
+$('bkApply').onclick=()=>{$('bkMsg').textContent=applyBackup($('bkTxt').value)};
+$('gen').onchange=e=>{S.genre=e.target.value;Q.ref=null;save();render()};
+$('fIn').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};$('dIn').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
+document.addEventListener('dragover',e=>e.preventDefault());document.addEventListener('drop',e=>{e.preventDefault();addFiles([...e.dataTransfer.files])});
+$('micBtn').onclick=toggleMic;$('micDev').onchange=async e=>{S.micDev=e.target.value;save();if(mic){await toggleMic();await toggleMic()}};$('primeBtn').onclick=togglePrime;$('quiz').onchange=e=>{S.quiz=e.target.checked;Q.ref=null;coachId=null;save();render()};$('undoBtn').onclick=undo;$('q').oninput=renderLib;
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;S.plan='free';save();render()});
+$('plan').onchange=e=>{S.plan=e.target.value;Q.ref=null;save();render()};$('planLen').onchange=e=>{S.planLen=Math.max(5,Math.min(80,+e.target.value||20));save();render()};
+$('clubBtn').onclick=()=>{S.club=!S.club;save();render()};
+function applyTheme(t){if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
+  document.querySelectorAll('#themeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===(t||'auto')))}
+new MutationObserver(()=>{const t=S.theme;if((t==='light'||t==='dark')&&document.documentElement.dataset.theme!==t)document.documentElement.dataset.theme=t}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+document.querySelectorAll('#themeSeg button').forEach(b=>b.onclick=()=>{const t=b.dataset.t;S.theme=t;try{localStorage.setItem('nt-theme',t)}catch(e){}save();applyTheme(t)});
+const help=v=>{$('help').hidden=!v;if(v)$('helpClose').focus()};$('keysBtn').onclick=()=>help(true);$('helpClose').onclick=()=>help(false);$('help').onclick=e=>{if(e.target.id==='help')help(false)};
+document.addEventListener('change',e=>{if(e.target.matches('select,input[type=checkbox],input[type=range]'))setTimeout(()=>e.target.blur(),0)});
+document.addEventListener('keydown',e=>{if(e.target.matches('input[type=text],input[type=search],input[type=number],input:not([type]),textarea')||e.metaKey||e.ctrlKey||e.altKey)return;if(e.target.matches('select')&&!/^[?]$/.test(e.key))return;const k=e.key;
+  if(k==='Escape')help(false);else if(k==='?')help(true);
+  else if(k==='n'||k==='N'){const b=document.querySelector('#sug [data-play]');if(b)b.click()}
+  else if(k==='u'||k==='U')undo();
+  else if(k===' '){if(e.target.tagName==='BUTTON')return;e.preventDefault();beatT0=performance.now()}
+  else if(k==='m'||k==='M')toggleMic();
+  else if(k==='c'||k==='C'){S.club=!S.club;save();render()}
+  else if(k==='f'||k==='F'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(_){}}});
+$('tol').oninput=e=>{S.tol=+e.target.value;save();render()};$('dbl').onchange=e=>{S.dbl=e.target.checked;save();render()};$('auto').onchange=e=>{S.auto=e.target.checked;save()};
+const twice=(btn,label,fn)=>{if(btn.dataset.arm){fn();btn.textContent=label;delete btn.dataset.arm}else{btn.dataset.arm=1;btn.textContent='Sicher? Nochmal tippen';setTimeout(()=>{btn.textContent=label;delete btn.dataset.arm},3000)}};
+$('resetSet').onclick=e=>twice(e.currentTarget,'Set neu starten',()=>{S.used=[];S.hist=[];S.histT=[];S.cur=null;save();render()});
+$('clearLib').onclick=e=>twice(e.currentTarget,'Bibliothek leeren',()=>{clearedAt=Date.now();idbClear(S.tracks.map(t=>t.id));deckStop();S.tracks=[];S.used=[];S.hist=[];S.histT=[];S.cur=null;S.folders=[];files.clear();save();render()});
+document.addEventListener('click',e=>{const d=e.target.dataset;if(!d)return;
+  if(d.play)play(d.play);
+  if(d.coach){coachId=d.coach;render();$('coach').scrollIntoView({behavior:'smooth',block:'start'})}
+  if(d.pick&&Q.pick==null){const opts=Q.ids.map(id=>fitOf(id)).filter(Boolean).sort((a,b)=>b.sc-a.sc);Q.pick=d.pick;coachId=d.pick;S.qN++;
+    const p=opts.find(o=>o.t.id===d.pick);if(p&&opts[0]&&p.sc>=opts[0].sc-.08)S.qOk++;save();render()}
+  if(d.again){Q.ref=null;coachId=null;render()}
+  if(e.target.id==='tapOne')beatT0=performance.now();
+  if(d.pre)preview(d.pre);
+  if(d.next){S.nextId=S.nextId===d.next?null:d.next;cancelPlan();save();render()}
+  if(d.unfold){S.folders=S.folders.filter(f=>f!==d.unfold);save();render()}
+  if(d.free){S.used=S.used.filter(u=>u!==d.free);S.histT=S.histT.filter((_,i)=>S.hist[i]!==d.free);S.hist=S.hist.filter(u=>u!==d.free);if(S.cur===d.free)S.cur=null;save();render()}
+  if(d.half||d.dbl){const t=byId(d.half||d.dbl);t.bpm=Math.round(t.bpm*(d.half?.5:2)*10)/10;t.ed=Date.now();save();render()}});
+document.addEventListener('change',e=>{const k=e.target.dataset?.key;if(k){byId(k).key=e.target.value;byId(k).ed=Date.now();save();render()}});
+curveRO.observe($('curve'));
+if(!API&&window.self===window.top&&location.protocol==='https:'&&'serviceWorker' in navigator&&document.querySelector('link[rel=manifest]'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+(async()=>{if(API){try{const d=await API.load();if(d)Object.assign(S,d)}catch(e){}
+  if(!S.histT)S.histT=[];if(!S.folders)S.folders=[];document.body.classList.add('desktop');initDesktop()}
+  if(!API&&(window.self!==window.top||location.protocol==='https:')&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){$('primeBtn').hidden=true;
+    $('primeSt').textContent='Prime 4 direkt verbinden geht in der Desktop-App für Mac und Windows. Hier wählst du den laufenden Track mit „Spielen“.'}
+  freshStart();
+  applyTheme(S.theme||(API?'dark':(()=>{try{return localStorage.getItem('nt-theme')}catch(e){return null}})()||'auto'));
+  lastSig=JSON.stringify([S.used,S.hist,S.cur,S.wish||[],S.sets||[]]);render();if(API)scanFolders();else{cloudInit();installInit();idbOpen()}})();
+}
+</script>
+</body>
+</html>
